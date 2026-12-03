@@ -26,6 +26,9 @@ Lista de cosas que se deben contemplar para entender el proyecto
     - reactbits.dev - galeria de animaciones responsivas, botones, y mucho mas para react
     - shaders.paper.design - fondos, degradados, etc... para la landing
     - number-flow.barvian.me - animacion para numeros
+    - animateicons.in - muy buena, iconos animados a gusto
+    - ui.aceternity.com - buenisima para la landing, tiene footers, headers, etc...
+    - ui.shadcn.com - un monton de componentes animados e interfaces muy interesantes
     - más por concretar
   - Menú personalizado con click derecho
     - Quitamos el default del navegador (como lo hace documentos de Google)
