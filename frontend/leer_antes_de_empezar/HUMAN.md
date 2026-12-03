@@ -23,6 +23,9 @@ Lista de cosas que se deben contemplar para entender el proyecto
       - por concretar, puede que bloques con escala de grises o ascii
     - glisse - ¿? (por concretar)
     - dotsengine.dev - loaders (estados de carga de acciones, ya sea guardado, publicado, eliminado, etc.)
+    - reactbits.dev - galeria de animaciones responsivas, botones, y mucho mas para react
+    - shaders.paper.design - fondos, degradados, etc... para la landing
+    - number-flow.barvian.me - animacion para numeros
     - más por concretar
   - Menú personalizado con click derecho
     - Quitamos el default del navegador (como lo hace documentos de Google)
