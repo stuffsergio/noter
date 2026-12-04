@@ -90,11 +90,15 @@ export function WaitlistForm() {
           </button>
         </form>
       )}
-      <p className="mt-3 min-h-5 text-center text-sm text-danger" aria-live="polite">
-        {status === "invalid" || status === "error" ? message : ""}
+      <p className="mt-3 min-h-5 text-center text-sm" aria-live="polite">
+        {status === "invalid" || status === "error" ? (
+          <span className="rounded-full bg-bg/85 px-3 py-1 text-danger">{message}</span>
+        ) : (
+          ""
+        )}
       </p>
       {count != null && (
-        <p className="text-center text-sm text-muted">
+        <p className="mt-1 text-center text-sm text-ink/75">
           <NumberFlow value={count} className="font-mono text-ink" /> {landing.hero.countLabel}
         </p>
       )}

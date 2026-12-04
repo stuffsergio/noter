@@ -26,6 +26,7 @@
 
 @theme {
   --color-bg: #ffffff;
+  --color-surface: #f3f4f6; /* fondo de bloques grandes (bento, secciones alternas) */
   --color-line: #e5e5e5;
   --color-muted: #828182;
   --color-ink: #050505;
@@ -62,6 +63,36 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+@keyframes caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes type-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 :focus-visible {

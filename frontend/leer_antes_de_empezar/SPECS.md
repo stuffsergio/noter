@@ -8,7 +8,7 @@ Documento de especificaciones del agente que desarrolla el frontend. Se basa en 
 
 Las especificaciones del backend que necesita este frontend están en `../../backend/leer_antes_de_empezar/SPECS.md`. El frontend debe consumir exactamente el contrato de API definido allí.
 
-Estado a 4 de diciembre de 2026: fases 0 y 1 implementadas (base, landing con lista de espera y docs mínimos). Fases 2 a 5 pendientes. Login, registro, settings y editor existen como páginas provisionales.
+Estado a 4 de diciembre de 2026: fases 0 y 1 implementadas (base, landing con lista de espera y docs mínimos). El backend ya existe (ver `../../backend/EMPEZAR.md`). Fases 2 a 5 pendientes. Login, registro, settings y editor existen como páginas provisionales (`/editor` solo muestra el acceso con la cuenta demo). La landing se rediseñó el mismo día a petición de los humanos: ver 8.0.
 
 ---
 
@@ -144,6 +144,7 @@ Se definen como tokens en `@theme` de `src/index.css`:
   --color-muted: #828182; /* texto secundario, placeholders, iconos inactivos */
   --color-ink: #050505; /* texto principal */
   --color-accent: #2a438d; /* botones primarios y acentos */
+  --color-surface: #f3f4f6; /* fondo de bloques grandes: bento, sección "Cómo usar" */
 }
 ```
 
@@ -194,7 +195,7 @@ Tokens:
 
 - Duraciones: 150 ms (hover, pequeños cambios), 300 ms (aparición de menús y modales), 600 ms (entradas de secciones de la landing).
 - Easing por defecto: `[0.22, 1, 0.36, 1]`.
-- Las secciones de la landing aparecen con fade + desplazamiento vertical de 24 px al entrar en el viewport (`whileInView`, una sola vez).
+- ~~Las secciones de la landing aparecen con fade + desplazamiento vertical de 24 px al entrar en el viewport.~~ Retirado en el rediseño (8.0): la única animación automática de la landing es la maqueta del editor del hero. El resto del movimiento responde a una acción del usuario (abrir carpetas, cambiar de gesto).
 - Se respeta `prefers-reduced-motion`: si está activo, se desactivan desplazamientos y solo queda la opacidad.
 
 ---
@@ -285,6 +286,19 @@ Un archivo por recurso en `src/services/api/`. Cada función corresponde exactam
 ---
 
 ## 8. Landing (`/`)
+
+### 8.0 Rediseño visual (4 de diciembre de 2026)
+
+Los humanos pidieron rehacer el diseño visual de la landing. Se mantienen colores, fuentes, radios y textos de `HUMAN.md`; cambia la composición. Lo que dice este apartado manda sobre 8.1 a 8.9 donde se contradigan.
+
+- **Idea central**: el producto se ve desde el primer segundo. El elemento llamativo es una maqueta del editor hecha en HTML (`features/landing/EditorMock.jsx`) que se escribe sola: atajo `#` que se convierte en título, párrafo, tareas con `[ ]`, indicador "Guardando… / Guardado" y la primera tarea marcándose. Con `prefers-reduced-motion` se muestra el estado final. Hace de demo hasta que exista el vídeo de la fase 5.
+- **Hero**: marco a sangre con `rounded-xl` y la foto `public/images/flores.webp` (cielo lavanda que combina con el acento), con un velo lavanda arriba para que el texto se lea. "NOTER" enorme en `font-display` color tinta, frase, copy, formulario de lista de espera y contador. La maqueta del editor asoma por abajo, cortada por el marco. Se quitó el shader animado del hero; `@paper-design/shaders-react` se usa ahora solo en el footer.
+- **Numeración**: Features `01`, Cómo usar `02`, Precio `03` (el hero no lleva número). Cabecera común en `features/landing/SectionHeader.jsx`: número y título a la izquierda, texto de apoyo a la derecha.
+- **Features**: bento de tamaños distintos sobre `bg-surface`, sin bordes ni sombras. Cada bloque enseña un trozo de interfaz real en lugar de una ilustración: árbol de carpetas que se abre y cierra con pestañas (bloque grande), tarjetas "Guardado" y "Visible para: Solo tú", y documento compartido (`features/landing/CollabCard.jsx`) donde Ana y Leo escriben a la vez en tiempo real siguiendo un guion de `landing.js` (con una errata que se corrige), mientras el ratón de Marta se mueve por la tarjeta; las letras entran con un fundido corto, el texto terminado se queda 10 s quieto y la tarjeta se funde antes de repetir. Solo corre mientras la tarjeta está en pantalla y con `prefers-reduced-motion` muestra el texto final quieto. Se eliminaron `illustrations.jsx` y `Reveal.jsx`.
+- **Cómo usar**: sección con fondo `bg-surface`. A la izquierda, los 4 gestos como pestañas (`role="tablist"`) con teclas visuales; a la derecha, un panel "Escribes / noter lo convierte en" con el resultado de cada gesto (título, menú `/`, bloque de código, menú contextual).
+- **Precio**: sin tarjeta. "0" muy grande en `font-mono` color acento con "€" en `font-display`, botones "Únete a la lista" y "Ver el código en GitHub", y las dos listas en columnas. La línea de MCP va en un bloque `bg-surface`.
+- **Footer**: bloque redondeado con fondo `StaticMeshGradient` de `@paper-design/shaders-react` (estático, sin animación: azul noche, acento, azul medio y el rosa de las flores), enlaces a Docs y GitHub, a la derecha "Proyecto open source, año" y los créditos "Created by Pablo & Sergio" con enlace al GitHub de cada uno (`landing.footer.credits`), y la palabra "noter" gigante cortada por abajo.
+- Todos los textos nuevos (maqueta, árbol, cursores, ejemplos de los gestos) viven en `src/content/landing.js`.
 
 ### 8.1 Estructura general
 

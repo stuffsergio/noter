@@ -5,15 +5,17 @@ import { FeaturesSection } from "@/features/landing/sections/FeaturesSection";
 import { HeroSection } from "@/features/landing/sections/HeroSection";
 import { PricingSection } from "@/features/landing/sections/PricingSection";
 
+// Orden de las secciones: se reordenan cambiando este array.
+const sections = [HeroSection, FeaturesSection, CommanderSection, PricingSection];
+
 export default function LandingPage() {
   return (
     <>
       <Navbar />
       <main>
-        <HeroSection />
-        <FeaturesSection />
-        <CommanderSection />
-        <PricingSection />
+        {sections.map((Section, index) => (
+          <Section key={index} />
+        ))}
       </main>
       <Footer />
     </>

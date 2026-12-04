@@ -29,3 +29,88 @@ export function CheckIcon(props) {
     </svg>
   );
 }
+
+function Stroke({ children, ...props }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function SidebarIcon(props) {
+  return (
+    <Stroke {...props}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+      <path d="M9.5 4.5v15" />
+    </Stroke>
+  );
+}
+
+export function FolderIcon(props) {
+  return (
+    <Stroke {...props}>
+      <path d="M3.5 8.5v-1a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
+    </Stroke>
+  );
+}
+
+export function FileIcon(props) {
+  return (
+    <Stroke {...props}>
+      <path d="M7 3.5h6.5l4 4V18.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z" />
+      <path d="M13.5 3.5v4h4M8.5 12.5h7M8.5 16h5" />
+    </Stroke>
+  );
+}
+
+export function ChevronIcon(props) {
+  return (
+    <Stroke {...props}>
+      <path d="m9 6 6 6-6 6" />
+    </Stroke>
+  );
+}
+
+export function PlusIcon(props) {
+  return (
+    <Stroke {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Stroke>
+  );
+}
+
+export function LockIcon(props) {
+  return (
+    <Stroke {...props}>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </Stroke>
+  );
+}
+
+export function CloudCheckIcon(props) {
+  return (
+    <Stroke {...props}>
+      <path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.5 4.5 0 0 1-.5 9Z" />
+      <path d="m9.5 13.8 1.8 1.8 3.5-3.6" />
+    </Stroke>
+  );
+}
+
+export function CursorIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+      <path d="M5 3.2 19 10l-6.2 1.8L9.9 18Z" />
+    </svg>
+  );
+}
