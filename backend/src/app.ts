@@ -3,7 +3,7 @@ import cors from "@fastify/cors";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { config } from "./config.js";
 import { AppError } from "./errors.js";
-import { assertAllowedOrigin } from "./origin.js";
+import { assertAllowedOrigin, isAllowedFrontendOrigin } from "./origin.js";
 import { enforceRateLimit } from "./rate-limit.js";
 import { authRoutes } from "./routes/auth.js";
 import { documentRoutes } from "./routes/documents.js";
@@ -25,7 +25,13 @@ export async function buildApp() {
 
   await app.register(cookie);
   await app.register(cors, {
-    origin: config.frontendOrigin,
+    origin: (origin, callback) => {
+      if (!origin || isAllowedFrontendOrigin(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
     credentials: true,
     exposedHeaders: ["Retry-After"],
   });

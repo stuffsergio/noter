@@ -10,6 +10,7 @@ const RegisterPage = lazy(() => import("@/pages/RegisterPage"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 const EditorPage = lazy(() => import("@/pages/EditorPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
+const DemoEntryPage = lazy(() => import("@/pages/DemoEntryPage"));
 
 export const router = createBrowserRouter([
   {
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "/login", element: <LoginPage /> },
           { path: "/registro", element: <RegisterPage /> },
+          { path: "/demo", element: <DemoEntryPage /> },
         ],
       },
       {
