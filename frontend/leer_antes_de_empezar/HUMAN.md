@@ -7,7 +7,7 @@
 Lista de cosas que se deben contemplar para entender el proyecto
 
 - La página debe transmitir en todo momento un estilo fresco y moderno, tomamos referencia de cómo lo hacen páginas como Blomo.app
-  - Se usan tonos claros (#ffffff), con escala de grises (#e5e5e5, #828182, #050505) + accent color (todavía por concretar)
+  - Se usan tonos claros (#ffffff), con escala de grises (#e5e5e5, #828182, #050505) + accent color (#2A438D)
   - Fuentes usadas (se guardan en /public/fonts)
     - Modo regular para el copy y texto en editor
       - Helvetica World Regular.woff2
@@ -29,6 +29,7 @@ Lista de cosas que se deben contemplar para entender el proyecto
     - animateicons.in - muy buena, iconos animados a gusto
     - ui.aceternity.com - buenisima para la landing, tiene footers, headers, etc...
     - ui.shadcn.com - un monton de componentes animados e interfaces muy interesantes
+    - lenis - para el scroll
     - más por concretar
   - Menú personalizado con click derecho
     - Quitamos el default del navegador (como lo hace documentos de Google)
@@ -60,15 +61,15 @@ Secciones dentro de la landing - cada una ocupa `h-screen` (alto completo del di
   - formulario simple del correo y botón de entrar en lista - manejar estados de carga y confirmación o error
 - Sección 2 - FEATURES
   - mostar acción que hacemos + problema que resolvemos
-  - 3 contenedores con las acciones que puedes realizar con NOTER -> guardado de notas en lugar seguro + invitar/compartir con amigos (collaborative) + (no se me ha ocurrido aún)
+  - 3 contenedores con las acciones que puedes realizar con NOTER -> guardado de notas en lugar seguro + invitar/compartir con amigos (collaborative) + sistema de carpetas y archivos
   - puede que usemos gráficos svgs con pequeña animación para llamar la atención (buscar alguna librería que tenga stickmans que un agente pueda editar para montar escenas)
-- Sección 3/4 - PRICING
-  - Nuestro iniciativa es opensource, quizás meterle IA en un futuro, por ejemplo mcp, tú agente pueda editar en un documento contigo, como hace PaperDesign
-  - Card de modelo Free + pros de que sea opensource (creo que añade valor)
-- Sección 4/3 - COMMANDER
+- Sección 3 - COMMANDER
   - título de "¿Cómo usar noter?" + caption de ayuda a las instrucciones y mostrar que existen los docs
   - bloque de 3-4 instrucciones básicas que se pueden usar dentro del editor
   - button para ir a /docs
+- Sección 4 - PRICING
+  - Nuestro iniciativa es opensource, quizás meterle IA en un futuro, por ejemplo mcp, tú agente pueda editar en un documento contigo, como hace PaperDesign
+  - Card de modelo Free + pros de que sea opensource (creo que añade valor)
 
 # Editor (parte más importante)
 

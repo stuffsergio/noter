@@ -1,0 +1,27 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: noter-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: noter
+      MYSQL_DATABASE: noter
+      MYSQL_USER: noter
+      MYSQL_PASSWORD: noter
+    ports:
+      - "3306:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    volumes:
+      - noter_mysql:/var/lib/mysql
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/01-init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-unoter", "-pnoter"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  noter_mysql:

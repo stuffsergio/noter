@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Helvetica World";
+  src: url("/fonts/helvetica-world-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Helvetica Neue LT Pro";
+  src: url("/fonts/HelveticaNeueLTProMd.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TT Hoves Pro Mono";
+  src: url("/fonts/TT_Hoves_Pro_Mono_DemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-bg: #ffffff;
+  --color-line: #e5e5e5;
+  --color-muted: #828182;
+  --color-ink: #050505;
+  --color-accent: #2a438d;
+  --color-danger: #d93025;
+  --color-success: #1e8e3e;
+
+  --font-sans: "Helvetica World", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Helvetica Neue LT Pro", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "TT Hoves Pro Mono", ui-monospace, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 32px;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 18%, white);
+}
+
+.docs h1 {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.docs h2 {
+  margin-top: 2.2rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.docs p,
+.docs li {
+  margin-top: 0.85rem;
+  line-height: 1.7;
+}
+
+.docs ul {
+  margin-top: 0.5rem;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+
+.docs code {
+  border-radius: 8px;
+  background: var(--color-line);
+  padding: 0.1rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
