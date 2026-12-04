@@ -1,0 +1,112 @@
+import { updateDocument } from "@/services";
+import { rememberContent } from "./content-cache";
+import { useEditorStore } from "./store";
+
+const RETRY_DELAYS = [2000, 4000, 8000];
+
+const editors = new Map();
+const versions = new Map();
+const timers = new Map();
+const chains = new Map();
+
+function documentAlive(id) {
+  return useEditorStore.getState().tree.documents.some((document) => document.id === id);
+}
+
+function setStatus(id, status) {
+  if (!documentAlive(id)) return;
+  useEditorStore.getState().setSaveStatus(id, status);
+}
+
+function touch(id) {
+  const next = (versions.get(id) ?? 0) + 1;
+  versions.set(id, next);
+  return next;
+}
+
+function clearTimer(id) {
+  const timer = timers.get(id);
+  if (timer) clearTimeout(timer);
+  timers.delete(id);
+}
+
+export function bindEditor(id, handle) {
+  editors.set(id, handle);
+  return () => {
+    if (editors.get(id) === handle) editors.delete(id);
+  };
+}
+
+export function discardSave(id) {
+  clearTimer(id);
+  touch(id);
+  editors.delete(id);
+}
+
+function enqueue(id, job) {
+  const prev = chains.get(id) ?? Promise.resolve();
+  const next = prev.then(job, job);
+  chains.set(id, next);
+  return next;
+}
+
+async function execute(id, version, attempt) {
+  if (versions.get(id) !== version) return false;
+  const handle = editors.get(id);
+  if (!handle || !documentAlive(id)) return false;
+  const content = handle.getJSON();
+  setStatus(id, "saving");
+  try {
+    await updateDocument(id, { content });
+    if (versions.get(id) !== version) return false;
+    rememberContent(id, content);
+    setStatus(id, "saved");
+    return true;
+  } catch {
+    if (versions.get(id) !== version || !documentAlive(id)) return false;
+    if (attempt < RETRY_DELAYS.length) {
+      clearTimer(id);
+      const timer = setTimeout(() => {
+        timers.delete(id);
+        enqueue(id, () => execute(id, version, attempt + 1));
+      }, RETRY_DELAYS[attempt]);
+      timers.set(id, timer);
+      return false;
+    }
+    setStatus(id, "error");
+    return false;
+  }
+}
+
+export function markDirty(id) {
+  if (!id || id.startsWith("tmp:")) return;
+  const version = touch(id);
+  clearTimer(id);
+  setStatus(id, "dirty");
+  const timer = setTimeout(() => {
+    timers.delete(id);
+    enqueue(id, () => execute(id, version, 0));
+  }, 1000);
+  timers.set(id, timer);
+}
+
+export function saveNow(id) {
+  if (!id || id.startsWith("tmp:")) return Promise.resolve(false);
+  const version = touch(id);
+  clearTimer(id);
+  return enqueue(id, () => execute(id, version, 0));
+}
+
+export async function closeTab(id) {
+  const status = useEditorStore.getState().saveStatus[id];
+  if (status === "dirty" || status === "saving" || status === "error") {
+    const ok = await saveNow(id);
+    if (!ok && useEditorStore.getState().saveStatus[id] !== "saved") {
+      useEditorStore.getState().reportError("No se ha podido guardar. El documento sigue abierto.");
+      return false;
+    }
+  }
+  discardSave(id);
+  useEditorStore.getState().removeTab(id);
+  return true;
+}

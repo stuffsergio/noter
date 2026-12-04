@@ -2,7 +2,7 @@
 
 noter es un editor de notas open source. Está pensado para escribir con calma, guardar el trabajo en un lugar seguro y organizarlo en carpetas y archivos.
 
-Ahora mismo puedes apuntarte a la lista de espera. El editor, las cuentas y los ajustes llegan en las siguientes fases.
+Con una cuenta puedes escribir en `/editor`, guardar las notas y organizarlas en carpetas y pestañas.
 
 ## Qué puedes esperar
 

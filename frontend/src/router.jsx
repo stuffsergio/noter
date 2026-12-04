@@ -19,8 +19,6 @@ export const router = createBrowserRouter([
       { path: "/docs", element: <Navigate to="/docs/introduccion" replace /> },
       { path: "/docs/:slug", element: <DocsPage /> },
       { path: "/demo", element: <Navigate to="/editor" replace /> },
-      { path: "/editor", element: <EditorPage /> },
-      { path: "/editor/:documentId", element: <EditorPage /> },
       {
         element: <GuestRoute />,
         children: [
@@ -32,6 +30,8 @@ export const router = createBrowserRouter([
         element: <ProtectedRoute />,
         children: [
           { path: "/settings", element: <SettingsPage /> },
+          { path: "/editor", element: <EditorPage /> },
+          { path: "/editor/:documentId", element: <EditorPage /> },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

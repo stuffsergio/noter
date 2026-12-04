@@ -13,8 +13,18 @@
     "@number-flow/react": "^0.6.2",
     "@paper-design/shaders-react": "^0.0.84",
     "@tailwindcss/vite": "^4.3.5",
+    "@tiptap/extension-code-block-lowlight": "^3.35.1",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/extension-placeholder": "^3.35.1",
+    "@tiptap/extension-task-item": "^3.35.1",
+    "@tiptap/extension-task-list": "^3.35.1",
+    "@tiptap/extension-underline": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "clsx": "^2.1.1",
     "lenis": "^1.3.30",
+    "lowlight": "^3.3.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -22,7 +32,8 @@
     "react-router-dom": "^7.18.7",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.7.3",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
