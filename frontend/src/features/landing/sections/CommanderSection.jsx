@@ -90,11 +90,11 @@ export function CommanderSection() {
   const active = commander.steps.find((step) => step.id === activeId);
 
   return (
-    <section id="como-usar" className="flex min-h-screen scroll-mt-24 items-center bg-surface px-5 py-24 sm:px-6">
+    <section id="como-usar" className="flex min-h-screen scroll-mt-24 items-center px-5 py-24 sm:px-6">
       <div className="mx-auto w-full max-w-6xl">
-        <SectionHeader number={commander.number} title={commander.title} aside={commander.caption} />
+        <SectionHeader title={commander.title} subtitle={commander.subtitle} aside={commander.caption} />
 
-        <div className="mt-12 grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="mt-16 grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div role="tablist" aria-label={commander.title} className="flex flex-col gap-2">
             {commander.steps.map((step) => {
               const selected = step.id === activeId;
@@ -109,7 +109,7 @@ export function CommanderSection() {
                   onClick={() => setActiveId(step.id)}
                   className={cn(
                     "flex items-center gap-4 rounded-lg px-4 py-4 text-left transition-colors duration-150",
-                    selected ? "bg-bg ring-1 ring-black/5" : "hover:bg-bg/60",
+                    selected ? "bg-surface" : "hover:bg-surface/60",
                   )}
                 >
                   <span className="flex w-32 shrink-0 items-center gap-1.5">
@@ -132,7 +132,7 @@ export function CommanderSection() {
             id="gesto-panel"
             role="tabpanel"
             aria-labelledby={`gesto-${active.id}`}
-            className="min-h-[380px] rounded-xl bg-bg p-6 ring-1 ring-black/5 sm:p-10"
+            className="min-h-[380px] rounded-xl bg-surface p-6 sm:p-10"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div

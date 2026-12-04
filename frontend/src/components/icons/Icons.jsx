@@ -81,6 +81,23 @@ export function ChevronIcon(props) {
   );
 }
 
+export function SearchIcon(props) {
+  return (
+    <Stroke {...props}>
+      <circle cx="11" cy="11" r="6" />
+      <path d="m20 20-4.2-4.2" />
+    </Stroke>
+  );
+}
+
+export function FilterIcon(props) {
+  return (
+    <Stroke {...props}>
+      <path d="M4.5 5.5h15l-5.8 7v5.2l-3.4 1.8v-7Z" />
+    </Stroke>
+  );
+}
+
 export function PlusIcon(props) {
   return (
     <Stroke {...props}>

@@ -38,6 +38,8 @@
   --font-sans: "Helvetica World", "Helvetica Neue", Arial, sans-serif;
   --font-display: "Helvetica Neue LT Pro", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "TT Hoves Pro Mono", ui-monospace, monospace;
+  /* Fuente del sistema de Apple (SF Pro). Solo existe en dispositivos Apple; en Windows cae en Segoe UI. */
+  --font-apple: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", sans-serif;
 
   --radius-sm: 8px;
   --radius-md: 12px;
