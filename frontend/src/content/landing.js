@@ -133,8 +133,9 @@ export const landing = {
   pricing: {
     number: "03",
     title: "Gratis. Y open source.",
-    price: "0",
-    currency: "€",
+    plan: "Todo incluido",
+    planNote: "Sin funciones de pago ni límites de documentos.",
+    price: "0 €",
     forever: "para siempre",
     includesTitle: "Incluye",
     includes: [

@@ -144,7 +144,7 @@ Se definen como tokens en `@theme` de `src/index.css`:
   --color-muted: #828182; /* texto secundario, placeholders, iconos inactivos */
   --color-ink: #050505; /* texto principal */
   --color-accent: #2a438d; /* botones primarios y acentos */
-  --color-surface: #f3f4f6; /* fondo de bloques grandes: bento, sección "Cómo usar" */
+  --color-surface: #f3f4f6; /* fondo de bloques contenidos y redondeados: bento, panel de gestos, tarjeta de precio */
 }
 ```
 
@@ -295,9 +295,11 @@ Los humanos pidieron rehacer el diseño visual de la landing. Se mantienen color
 - **Hero**: marco a sangre con `rounded-xl` y la foto `public/images/flores.webp` (cielo lavanda que combina con el acento), con un velo lavanda arriba para que el texto se lea. "NOTER" enorme en `font-display` color tinta, frase, copy, formulario de lista de espera y contador. La maqueta del editor asoma por abajo, cortada por el marco. Se quitó el shader animado del hero; `@paper-design/shaders-react` se usa ahora solo en el footer.
 - **Numeración**: Features `01`, Cómo usar `02`, Precio `03` (el hero no lleva número). Cabecera común en `features/landing/SectionHeader.jsx`: número y título a la izquierda, texto de apoyo a la derecha.
 - **Features**: bento de tamaños distintos sobre `bg-surface`, sin bordes ni sombras. Cada bloque enseña un trozo de interfaz real en lugar de una ilustración: árbol de carpetas que se abre y cierra con pestañas (bloque grande), tarjetas "Guardado" y "Visible para: Solo tú", y documento compartido (`features/landing/CollabCard.jsx`) donde Ana y Leo escriben a la vez en tiempo real siguiendo un guion de `landing.js` (con una errata que se corrige), mientras el ratón de Marta se mueve por la tarjeta; las letras entran con un fundido corto, el texto terminado se queda 10 s quieto y la tarjeta se funde antes de repetir. Solo corre mientras la tarjeta está en pantalla y con `prefers-reduced-motion` muestra el texto final quieto. Se eliminaron `illustrations.jsx` y `Reveal.jsx`.
-- **Cómo usar**: sección con fondo `bg-surface`. A la izquierda, los 4 gestos como pestañas (`role="tablist"`) con teclas visuales; a la derecha, un panel "Escribes / noter lo convierte en" con el resultado de cada gesto (título, menú `/`, bloque de código, menú contextual).
-- **Precio**: sin tarjeta. "0" muy grande en `font-mono` color acento con "€" en `font-display`, botones "Únete a la lista" y "Ver el código en GitHub", y las dos listas en columnas. La línea de MCP va en un bloque `bg-surface`.
-- **Footer**: bloque redondeado con fondo `StaticMeshGradient` de `@paper-design/shaders-react` (estático, sin animación: azul noche, acento, azul medio y el rosa de las flores), enlaces a Docs y GitHub, a la derecha "Proyecto open source, año" y los créditos "Created by Pablo & Sergio" con enlace al GitHub de cada uno (`landing.footer.credits`), y la palabra "noter" gigante cortada por abajo.
+- **Fondo homogéneo**: todas las secciones van sobre blanco (`bg-bg`). El gris `bg-surface` solo se usa dentro de bloques redondeados contenidos, nunca a sangre de borde a borde, para que no haya cortes gris/blanco entre secciones.
+- **Cómo usar**: sección sobre blanco. A la izquierda, los 4 gestos como pestañas (`role="tablist"`) con teclas visuales (la seleccionada en `bg-surface`); a la derecha, un panel "Escribes / noter lo convierte en" con el resultado de cada gesto (título, menú `/`, bloque de código, menú contextual).
+- **Precio**: inspirado en el pricing de blomo.app. Una tarjeta `bg-surface` redondeada (`rounded-xl`, sin sombra ni borde): a la izquierda el plan ("Todo incluido" + nota), el precio "0 €" muy grande en `font-apple` (semibold, tracking apretado) con "para siempre" al lado, y los botones "Únete a la lista" y "Ver el código en GitHub"; a la derecha una lista blanca anidada (`rounded-[24px]`, padding 8px) con las dos listas y un check en círculo gris por fila. La línea de MCP va debajo como nota pequeña en `text-muted`, sin bloque.
+- **`--font-apple`**: pila de la fuente del sistema de Apple (`-apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", sans-serif`). SF Pro no se puede incluir en la web por licencia, así que solo se ve en dispositivos Apple; en Windows sale Segoe UI. Se usa solo para el precio.
+- **Footer**: bloque redondeado con fondo `GrainGradient` de `@paper-design/shaders-react` en `components/layout/FooterBackground.jsx` (quieto con `speed={0}`: azul noche con focos lavanda y rosa y textura de grano), enlaces a Docs y GitHub, a la derecha "Proyecto open source, año" y los créditos "Created by Pablo & Sergio" con enlace al GitHub de cada uno (`landing.footer.credits`), y la palabra "noter" gigante cortada por abajo.
 - Todos los textos nuevos (maqueta, árbol, cursores, ejemplos de los gestos) viven en `src/content/landing.js`.
 
 ### 8.1 Estructura general
@@ -379,8 +381,8 @@ Contenido, de arriba a abajo:
 ### 8.7 Sección 4 - Pricing
 
 - Título (provisional): "Gratis. Y open source."
-- Una única card "Free", centrada, con:
-  - Precio "0 €" en `font-mono` y "para siempre".
+- Una única card (ver §8.0), con:
+  - Precio "0 €" en `font-apple` y "para siempre".
   - Lista de lo que incluye: documentos ilimitados, carpetas y pestañas, autoguardado, colaboración (cuando esté disponible).
   - Lista de ventajas de ser open source: código público y auditable, sin dependencia de un proveedor, la comunidad puede proponer mejoras, puedes alojarlo tú mismo.
   - Botón: FASE 1 "Únete a la lista" (desplaza al hero); FASE 2 "Empezar gratis" (va a `/registro`).
