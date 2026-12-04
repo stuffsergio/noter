@@ -1,7 +1,15 @@
 import { useEffect, useId, useRef } from "react";
 import { Button } from "./Button";
 
-export function Modal({ open, title, children, onClose, closeLabel = "Cerrar" }) {
+export function Modal({
+  open,
+  title,
+  children,
+  onClose,
+  closeLabel = "Cerrar",
+  actions,
+  dismissible = true,
+}) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -16,6 +24,9 @@ export function Modal({ open, title, children, onClose, closeLabel = "Cerrar" })
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      onCancel={(event) => {
+        if (!dismissible) event.preventDefault();
+      }}
       onClose={onClose}
       className="w-[min(100%-2rem,28rem)] rounded-lg border border-line bg-bg p-0 text-ink backdrop:bg-ink/30"
     >
@@ -24,10 +35,12 @@ export function Modal({ open, title, children, onClose, closeLabel = "Cerrar" })
           {title}
         </h2>
         <div className="mt-3 text-[15px] leading-relaxed">{children}</div>
-        <div className="mt-6 flex justify-end">
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            {closeLabel}
-          </Button>
+        <div className="mt-6 flex justify-end gap-2">
+          {actions ?? (
+            <Button variant="secondary" size="sm" onClick={onClose}>
+              {closeLabel}
+            </Button>
+          )}
         </div>
       </div>
     </dialog>

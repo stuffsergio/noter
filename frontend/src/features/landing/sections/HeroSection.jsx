@@ -19,12 +19,11 @@ export function HeroSection() {
           className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(170,178,226,0.92)_0%,rgba(170,178,226,0.55)_38%,rgba(170,178,226,0)_70%)]"
         />
 
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-5 pt-28 text-center sm:pt-32">
-          <h1 className="font-display text-[clamp(5.5rem,19vw,15rem)] leading-[0.8] tracking-[-0.06em] text-ink">
+        <div className="@container mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-5 pt-28 text-center sm:pt-32">
+          <h1 className="max-w-full font-display text-[clamp(1.05rem,8.4cqi,4.75rem)] leading-none tracking-[-0.035em] whitespace-nowrap text-ink">
             {hero.title}
           </h1>
-          <p className="mt-7 font-display text-2xl tracking-tight text-ink md:text-[2rem]">{hero.headline}</p>
-          <p className="mt-3 max-w-md text-[17px] leading-relaxed text-ink/70">{hero.copy}</p>
+          <p className="mt-4 max-w-md text-[17px] leading-relaxed text-ink/70">{hero.copy}</p>
           <WaitlistForm />
 
           <div className="mt-12 w-full flex-1 translate-y-6 sm:mt-14">

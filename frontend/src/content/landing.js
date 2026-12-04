@@ -2,7 +2,7 @@ export const githubUrl = "https://github.com/stuffsergio/noter";
 
 export const landing = {
   hero: {
-    title: "NOTER",
+    title: "one file for more people",
     headline: "Tus ideas, en un lugar tranquilo.",
     copy: "Un editor de notas open source, rápido y bonito. Escribe, organiza y comparte sin distracciones.",
     countLabel: "personas ya están en la lista",

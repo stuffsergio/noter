@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import NumberFlow from "@number-flow/react";
 import { Loader } from "@/components/ui/Loader";
 import { landing } from "@/content/landing";
+import { cn } from "@/lib/cn";
 import { isValidEmail, normalizeEmail } from "@/lib/validators";
 import { getWaitlistCount, joinWaitlist } from "@/services";
 
@@ -51,52 +52,72 @@ export function WaitlistForm() {
     }
   }
 
+  const isError = status === "invalid" || status === "error";
+  const isLoading = status === "loading";
+  const isSuccess = status === "success";
+  const feedbackId = "waitlist-email-message";
+
   return (
     <div className="mx-auto mt-8 w-full max-w-md">
-      {status === "success" ? (
-        <p className="rounded-lg border border-line bg-bg/80 px-5 py-4 text-center" role="status">
-          ¡Listo! Te avisaremos en cuanto noter esté disponible.
-        </p>
-      ) : (
-        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 sm:flex-row">
-          <label className="sr-only" htmlFor="waitlist-email">
-            Email
-          </label>
-          <input
-            id="waitlist-email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            maxLength={254}
-            placeholder="tu@email.com"
-            value={email}
-            aria-invalid={status === "invalid" || status === "error"}
-            disabled={status === "loading"}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              if (status === "invalid" || status === "error") {
-                setStatus("idle");
-                setMessage("");
-              }
-            }}
-            className="h-12 w-full rounded-full border border-line bg-bg px-5 text-ink outline-none placeholder:text-muted"
-          />
+      <form onSubmit={onSubmit} noValidate aria-busy={isLoading} className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative min-w-0 flex-1">
+            <label className="sr-only" htmlFor="waitlist-email">
+              Email
+            </label>
+            <input
+              id="waitlist-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              maxLength={254}
+              placeholder="tu@email.com"
+              value={email}
+              aria-invalid={isError}
+              aria-busy={isLoading}
+              aria-describedby={isError || isSuccess ? feedbackId : undefined}
+              disabled={isLoading || isSuccess}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (isError) {
+                  setStatus("idle");
+                  setMessage("");
+                }
+              }}
+              className={cn(
+                "h-12 w-full rounded-full border bg-white px-5 text-ink outline-none placeholder:text-muted disabled:opacity-100",
+                isLoading && "pr-12",
+                isError && "border-danger",
+                isSuccess && "border-success bg-success/10",
+                !isError && !isSuccess && "border-line",
+              )}
+            />
+            {isLoading && (
+              <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-ink">
+                <Loader label="Enviando" />
+              </span>
+            )}
+          </div>
           <button
             type="submit"
-            disabled={status === "loading"}
+            disabled={isLoading || isSuccess}
             className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-accent px-5 font-display whitespace-nowrap text-white disabled:opacity-60"
           >
-            {status === "loading" ? <Loader label="Enviando" /> : "Entrar en la lista"}
+            Entrar en la lista
           </button>
-        </form>
-      )}
-      <p className="mt-3 min-h-5 text-center text-sm" aria-live="polite">
-        {status === "invalid" || status === "error" ? (
-          <span className="rounded-full bg-bg/85 px-3 py-1 text-danger">{message}</span>
-        ) : (
-          ""
-        )}
-      </p>
+        </div>
+        <p
+          id={feedbackId}
+          role={isSuccess ? "status" : undefined}
+          aria-live={isError ? "polite" : undefined}
+          className={cn(
+            "min-h-5 px-3 text-center text-sm sm:text-left",
+            isError ? "text-danger" : "text-ink",
+          )}
+        >
+          {isSuccess ? "¡Listo! Te avisaremos en cuanto noter esté disponible." : isError ? message : ""}
+        </p>
+      </form>
       {count != null && (
         <p className="mt-1 text-center text-sm text-ink/75">
           <NumberFlow value={count} className="font-mono text-ink" /> {landing.hero.countLabel}

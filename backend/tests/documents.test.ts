@@ -74,6 +74,118 @@ describe("documentos", () => {
     expect(garbage.status).toBe(404);
   });
 
+  it("guarda un documento TipTap con varios nodos y lo devuelve igual", async () => {
+    const api = await owner();
+    const created = await api.post("/api/documents").send({});
+    const id = created.body.document.id as string;
+    const content = {
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 1 },
+          content: [{ type: "text", text: "Notas" }],
+        },
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Detalle" }],
+        },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Texto " },
+            {
+              type: "text",
+              text: "con marcas",
+              marks: [
+                { type: "bold" },
+                { type: "italic" },
+                { type: "underline" },
+                { type: "strike" },
+                { type: "code" },
+                {
+                  type: "link",
+                  attrs: {
+                    href: "https://noter.dev",
+                    target: "_blank",
+                    rel: "noopener noreferrer nofollow",
+                    class: null,
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "bulletList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                { type: "paragraph", content: [{ type: "text", text: "Viñeta" }] },
+              ],
+            },
+          ],
+        },
+        {
+          type: "orderedList",
+          attrs: { start: 1 },
+          content: [
+            {
+              type: "listItem",
+              content: [
+                { type: "paragraph", content: [{ type: "text", text: "Número" }] },
+              ],
+            },
+          ],
+        },
+        {
+          type: "taskList",
+          content: [
+            {
+              type: "taskItem",
+              attrs: { checked: false },
+              content: [
+                { type: "paragraph", content: [{ type: "text", text: "Pendiente" }] },
+              ],
+            },
+            {
+              type: "taskItem",
+              attrs: { checked: true },
+              content: [
+                { type: "paragraph", content: [{ type: "text", text: "Hecho" }] },
+              ],
+            },
+          ],
+        },
+        {
+          type: "codeBlock",
+          attrs: { language: "javascript" },
+          content: [{ type: "text", text: "const n = 1;" }],
+        },
+        {
+          type: "blockquote",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Una cita" }] },
+          ],
+        },
+        { type: "horizontalRule" },
+      ],
+    };
+
+    const saved = await api.patch(`/api/documents/${id}`).send({ content });
+    expect(saved.status).toBe(200);
+    expect(saved.body.document).toEqual({
+      id,
+      updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    });
+
+    const fetched = await api.get(`/api/documents/${id}`);
+    expect(fetched.status).toBe(200);
+    expect(fetched.body.document.content).toEqual(content);
+  });
+
   it("cambia de carpeta y deja las posiciones consecutivas", async () => {
     const api = await owner();
     const work = await api.post("/api/folders").send({ name: "Trabajo" });

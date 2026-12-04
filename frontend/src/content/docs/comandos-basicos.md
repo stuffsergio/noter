@@ -8,7 +8,7 @@ Escribe `#` y pulsa espacio. noter convierte la línea en un título. `##` y `##
 
 ## Menú de comandos
 
-Escribe `/` al principio de una línea vacía. Se abre un menú para insertar texto, títulos, listas, citas, código o un separador.
+Escribe `/` al principio de una línea vacía o después de un espacio. Se abre un menú para insertar texto, títulos, listas, citas, código o un separador.
 
 ## Bloque de código
 
