@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { CursorIcon } from "@/components/icons/Icons";
+import { AvatarStack } from "@/components/uibrik/avatar-stack/AvatarStack";
 import { landing } from "@/content/landing";
 import { cn } from "@/lib/cn";
 
@@ -139,26 +140,21 @@ export function CollabCard() {
   const [round, setRound] = useState(0);
   const run = inView && !reduce;
   const nextRound = useCallback(() => setRound((value) => value + 1), []);
+  const online = collab.people.filter((person) => person.online).length;
 
   return (
-    <div ref={ref} className="relative w-full rounded-lg bg-bg p-4 ring-1 ring-black/5">
+    // min-h: la lista de personas abierta (4 filas) cabe dentro de la tarjeta sin salirse por abajo.
+    <div ref={ref} className="relative min-h-[184px] w-full rounded-lg bg-bg p-4 ring-1 ring-black/5">
       <div className="flex items-center justify-between">
-        <div className="flex -space-x-2">
-          {collab.people.map((person, index) => (
-            <span
-              key={person.name}
-              title={person.name}
-              className={cn(
-                "grid size-8 place-items-center rounded-full font-display text-[13px] text-white ring-2 ring-bg",
-                index === 0 ? "bg-accent" : index === 1 ? "bg-ink" : "bg-muted",
-              )}
-            >
-              {person.initial}
-            </span>
-          ))}
-        </div>
+        <AvatarStack
+          people={collab.people}
+          size={32}
+          overlap={9}
+          label={`${collab.people.length} personas en el documento`}
+          className="z-20"
+        />
         <span className="text-[13px] text-muted">
-          {collab.people.length} {collab.present}
+          {online} {collab.present}
         </span>
       </div>
       <AnimatePresence mode="wait" initial={false}>

@@ -26,8 +26,8 @@ export const landing = {
     saved: "Guardado",
   },
   features: {
-    number: "01",
-    title: "Lo que hace noter por ti",
+    title: "Lo que hace noter por ti.",
+    subtitle: "Sin distracciones.",
     problem:
       "Tus notas están repartidas entre apps, chats y papeles. noter las reúne en un solo sitio.",
     items: [
@@ -35,7 +35,7 @@ export const landing = {
         id: "folders",
         title: "Sistema de carpetas y archivos",
         description:
-          "Ordena tus notas en carpetas y ten varias abiertas en pestañas. Prueba a abrir y cerrar las carpetas.",
+          "Ordena tus notas en carpetas y encuentra cualquiera al momento. Prueba a abrir carpetas o a buscar una nota.",
       },
       {
         id: "safe",
@@ -48,17 +48,51 @@ export const landing = {
         description: "Comparte un documento y escribid juntos, sin salir de noter.",
       },
     ],
+    // Explorador de la tesela de carpetas. Una entrada con `children` es una carpeta.
+    // status: "edited" (cambios sin revisar) o "new" (nota nueva); las carpetas que los contienen muestran un punto.
     tree: [
-      { name: "Trabajo", docs: ["Ideas", "Reunión del lunes", "Presupuesto"] },
-      { name: "Personal", docs: ["Viaje a Lisboa", "Libros pendientes"] },
-      { name: "Universidad", docs: ["Apuntes de historia"] },
+      {
+        name: "Trabajo",
+        children: [
+          { name: "Ideas", status: "edited" },
+          { name: "Reunión del lunes" },
+          { name: "Presupuesto", status: "new" },
+        ],
+      },
+      {
+        name: "Personal",
+        children: [{ name: "Viaje a Lisboa", status: "edited" }, { name: "Libros pendientes" }],
+      },
+      {
+        name: "Universidad",
+        children: [
+          { name: "Historia", children: [{ name: "Apuntes del tema 3", status: "new" }, { name: "Fechas clave" }] },
+          { name: "Horario" },
+        ],
+      },
     ],
+    explorer: {
+      defaultOpen: ["Trabajo", "Personal"],
+      defaultSelected: "Trabajo/Reunión del lunes",
+      placeholder: "Buscar notas",
+      onlyChanged: "Solo notas con cambios",
+      status: {
+        edited: { letter: "E", label: "Editada" },
+        new: { letter: "N", label: "Nueva" },
+      },
+      summary: (count) => `${count} notas con cambios`,
+      emptyTitle: "Ninguna nota coincide",
+      empty: (query) => `No hay ninguna nota que se llame “${query}”.`,
+      clear: "Borrar búsqueda",
+    },
     privacy: { label: "Visible para", value: "Solo tú" },
     collab: {
       people: [
-        { initial: "A", name: "Ana" },
-        { initial: "L", name: "Leo" },
-        { initial: "M", name: "Marta" },
+        // Fotos de Lummi (lummi.ai, uso libre), recortadas a 160 px en public/avatars.
+        { id: "ana", name: "Ana", role: "Escribiendo...", src: "/avatars/ana.webp", online: true },
+        { id: "leo", name: "Leo", role: "Escribiendo...", src: "/avatars/leo.webp", online: true },
+        { id: "marta", name: "Marta", role: "Leyendo", src: "/avatars/marta.webp", online: true },
+        { id: "hugo", name: "Hugo", role: "Desconectado", src: "/avatars/hugo.webp", online: false },
       ],
       // Guion de lo que escribe cada persona en la tarjeta de colaboración.
       // type: escribe, erase: borra N caracteres, wait: pausa en ms.
@@ -77,13 +111,13 @@ export const landing = {
           { type: " y el hotel" },
         ],
       },
-      present: "en el documento",
+      present: "en línea",
     },
   },
   commander: {
-    number: "02",
     title: "¿Cómo usar noter?",
-    caption: "Cuatro gestos y ya sabes usarlo. Pulsa cada uno para ver qué hace. Para todo lo demás, están los docs.",
+    subtitle: "Cuatro gestos y listo.",
+    caption: "Pulsa cada uno para ver qué hace. Para todo lo demás, están los docs.",
     cta: "Ver la documentación",
     typed: "Escribes",
     result: "noter lo convierte en",
@@ -131,8 +165,9 @@ export const landing = {
     ],
   },
   pricing: {
-    number: "03",
-    title: "Gratis. Y open source.",
+    title: "Gratis.",
+    subtitle: "Y open source.",
+    caption: "Sin planes de pago ni letra pequeña. El código es de todos.",
     plan: "Todo incluido",
     planNote: "Sin funciones de pago ni límites de documentos.",
     price: "0 €",

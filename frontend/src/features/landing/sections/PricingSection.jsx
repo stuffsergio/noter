@@ -1,6 +1,7 @@
 import { CheckIcon, GithubIcon } from "@/components/icons/Icons";
 import { githubUrl, landing } from "@/content/landing";
 import { scrollToWaitlist } from "../scroll";
+import { SectionHeader } from "../SectionHeader";
 
 // Grupo de ventajas dentro de la lista blanca: título pequeño y filas con icono.
 function Group({ title, items }) {
@@ -26,13 +27,10 @@ export function PricingSection() {
   return (
     <section id="precio" className="flex min-h-screen scroll-mt-24 items-center px-5 py-24 sm:px-6">
       <div className="mx-auto w-full max-w-6xl">
-        <p className="font-mono text-sm text-muted">{pricing.number}</p>
-        <h2 className="mt-3 font-display text-4xl leading-[1.02] tracking-[-0.035em] md:text-6xl">
-          {pricing.title}
-        </h2>
+        <SectionHeader title={pricing.title} subtitle={pricing.subtitle} aside={pricing.caption} />
 
         {/* Tarjeta gris con una lista blanca anidada dentro, sin sombras ni bordes. */}
-        <article className="mt-14 grid gap-2 rounded-xl bg-surface p-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <article className="mt-16 grid gap-2 rounded-xl bg-surface p-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div className="flex flex-col justify-between gap-12 p-5 sm:p-8">
             <div>
               <h3 className="font-display text-xl tracking-tight">{pricing.plan}</h3>

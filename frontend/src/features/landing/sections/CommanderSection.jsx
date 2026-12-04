@@ -92,9 +92,9 @@ export function CommanderSection() {
   return (
     <section id="como-usar" className="flex min-h-screen scroll-mt-24 items-center px-5 py-24 sm:px-6">
       <div className="mx-auto w-full max-w-6xl">
-        <SectionHeader number={commander.number} title={commander.title} aside={commander.caption} />
+        <SectionHeader title={commander.title} subtitle={commander.subtitle} aside={commander.caption} />
 
-        <div className="mt-12 grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="mt-16 grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div role="tablist" aria-label={commander.title} className="flex flex-col gap-2">
             {commander.steps.map((step) => {
               const selected = step.id === activeId;
