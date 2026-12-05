@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/hooks/useAuth";
 import { getDocument } from "@/services";
@@ -25,6 +26,7 @@ import {
 } from "./editor-bridge";
 import { createExtensions } from "./extensions";
 import { modShortcut } from "./platform";
+import { MobileDocumentTitle, MobileEditorBars } from "./MobileEditorBars";
 import { SlashCommandMenu } from "./SlashCommandMenu";
 import { useEditorStore } from "./store";
 
@@ -73,6 +75,7 @@ function PeerNames({ peers }) {
 
 function EditorSurface({ id, active, initialContent, hasYjs = false, collab = null, peers = [] }) {
   const push = useToast();
+  const mobile = useMediaQuery("(max-width: 767px)");
   const { open } = useContextMenu();
   const scroller = useRef(null);
   const scrollTop = useRef(0);
@@ -328,7 +331,7 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
         inert={!active}
         aria-hidden={active ? undefined : true}
         className={cn(
-          "absolute inset-0 overflow-y-auto px-6 py-10 md:px-10 md:py-16",
+          "absolute inset-0 overflow-y-auto px-5 pt-6 pb-28 md:px-10 md:py-16",
           active ? "z-10" : "pointer-events-none invisible",
         )}
         onScroll={(event) => {
@@ -339,9 +342,21 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
       >
         <div className="mx-auto min-h-full max-w-3xl">
           <PeerNames peers={peers} />
+          {mobile ? <MobileDocumentTitle id={id} /> : null}
           <EditorContent editor={editor} />
         </div>
       </div>
+      {active && mobile && editor ? (
+        <MobileEditorBars
+          editor={editor}
+          documentId={id}
+          scrollerRef={scroller}
+          onOpenLink={() => {
+            setHref(editor.getAttributes("link").href || "");
+            setLinkOpen(true);
+          }}
+        />
+      ) : null}
       {active && slash && editor ? (
         <SlashCommandMenu
           query={slash.query}

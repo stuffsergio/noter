@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLenis } from "lenis/react";
 import { useNavigate, useParams } from "react-router-dom";
+import { FilePlusIcon } from "@/components/icons/Icons";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -29,9 +30,17 @@ function DocumentStage() {
             <p className="max-w-md text-[17px] leading-relaxed text-ink">
               Abre un documento de la barra lateral o crea uno nuevo
             </p>
-            <Button className="mt-5" onClick={() => ui.createItem("document")}>
+            <Button className="mt-5 hidden md:inline-flex" onClick={() => ui.createItem("document")}>
               Nuevo documento
             </Button>
+            <button
+              type="button"
+              aria-label="Nuevo documento"
+              className="mt-5 inline-grid size-11 place-items-center rounded-full text-ink hover:bg-line/70 md:hidden"
+              onClick={() => ui.createItem("document")}
+            >
+              <FilePlusIcon className="size-5" />
+            </button>
           </div>
         </div>
       )}
@@ -95,6 +104,12 @@ export function EditorLayout() {
       boot.current += 1;
     };
   }, [navigate, user.id]);
+
+  useEffect(() => {
+    if (!mobile) return;
+    const state = useEditorStore.getState();
+    if (state.activeTabId && state.sidebarOpen) state.setSidebarOpen(false);
+  }, [mobile]);
 
   useEffect(() => {
     if (!applied.current || treeStatus !== "ready") return;

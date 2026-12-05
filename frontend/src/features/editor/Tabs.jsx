@@ -41,7 +41,7 @@ export function Tabs() {
   }
 
   return (
-    <div role="tablist" aria-label="Documentos abiertos" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+    <div role="tablist" aria-label="Documentos abiertos" className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex">
       {openTabs.map((id, index) => {
         const document = documents.find((item) => item.id === id);
         const title = document?.title || "Sin título";
