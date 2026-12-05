@@ -1,11 +1,35 @@
 export const githubUrl = "https://github.com/stuffsergio/noter";
 
+// Menús del editor, compartidos por "Cómo usar" y la demo del hero.
+const slashMenu = ["Texto", "Título 1", "Título 2", "Lista", "Tareas", "Cita", "Código"];
+const contextMenu = [
+  { label: "Cortar", shortcut: "Ctrl X" },
+  { label: "Copiar", shortcut: "Ctrl C" },
+  { label: "Pegar", shortcut: "Ctrl V" },
+  null,
+  { label: "Negrita", shortcut: "Ctrl B" },
+  { label: "Cursiva", shortcut: "Ctrl I" },
+  { label: "Código en línea", shortcut: "Ctrl E" },
+];
+
 export const landing = {
   hero: {
     title: "one file for more people",
     headline: "Tus ideas, en un lugar tranquilo.",
     copy: "Un editor de notas open source, rápido y bonito. Escribe, organiza y comparte sin distracciones.",
     countLabel: "personas ya están en la lista",
+    waitlist: {
+      placeholder: "tu@email.com",
+      button: "Entrar en la lista",
+      loading: "Enviando",
+      success: "¡Listo! Te avisaremos en {email}.",
+      error: "Algo ha fallado. Inténtalo de nuevo.",
+      errors: {
+        INVALID_EMAIL: "Introduce un email válido.",
+        ALREADY_REGISTERED: "Este email ya está en la lista.",
+        RATE_LIMITED: "Demasiados intentos. Prueba de nuevo en un minuto.",
+      },
+    },
   },
   // Maqueta del editor que se escribe sola en el hero.
   demo: {
@@ -16,14 +40,69 @@ export const landing = {
     ],
     tabs: ["Ideas", "Reunión", "Notas"],
     activeDoc: "Ideas",
+    // Bloques que se escriben solos al cargar la página.
     blocks: [
-      { kind: "h1", prefix: "# ", text: "Ideas para el lanzamiento" },
-      { kind: "p", text: "La landing tiene que enseñar el editor desde el primer segundo." },
-      { kind: "task", prefix: "[ ] ", text: "Grabar el vídeo de la demo", check: true },
-      { kind: "task", prefix: "[ ] ", text: "Cerrar los textos de la landing" },
+      { id: "i1", kind: "h1", prefix: "# ", text: "Ideas para el lanzamiento" },
+      { id: "i2", kind: "p", text: "La landing tiene que enseñar el editor desde el primer segundo." },
+      { id: "i3", kind: "task", prefix: "[ ] ", text: "Grabar el vídeo de la demo", check: true },
+      { id: "i4", kind: "task", prefix: "[ ] ", text: "Cerrar los textos de la landing" },
     ],
     saving: "Guardando…",
     saved: "Guardado",
+    slashMenu,
+    contextMenu,
+    // Contenido inicial de las otras notas de la demo.
+    docs: {
+      Reunión: [
+        { id: "r1", kind: "h1", text: "Reunión del lunes" },
+        { id: "r2", kind: "p", text: "Revisar el presupuesto antes del jueves." },
+      ],
+      Notas: [{ id: "n1", kind: "h1", text: "Para el finde" }],
+    },
+    // Demo guiada por scroll en el hero. Cada paso ocupa una parte del scroll proporcional a `w`.
+    // do: check (marca una tarea), slash (abre el menú / y elige `pick`), type (escribe un bloque;
+    // con `by` lo escribe otra persona), open (cambia de nota), bold (selecciona `word` y le da negrita
+    // con el clic derecho), join (entra otra persona a la nota), pause.
+    // `scene` elige la leyenda que se ve bajo la ventana.
+    scenes: [
+      "Escribe con atajos de Markdown y el menú /.",
+      "Cambia de nota y da formato con un clic derecho.",
+      "Comparte la nota y escribid a la vez.",
+    ],
+    story: [
+      { scene: 0, do: "check", doc: "Ideas", id: "i4", w: 1 },
+      { scene: 0, do: "slash", doc: "Ideas", pick: "Cita", w: 2 },
+      { scene: 0, do: "type", doc: "Ideas", block: { id: "i5", kind: "quote", text: "Menos pantallas, más ideas." }, w: 2 },
+      { scene: 0, do: "pause", w: 0.6 },
+      { scene: 1, do: "open", doc: "Reunión", w: 1.2 },
+      { scene: 1, do: "bold", doc: "Reunión", id: "r2", word: "presupuesto", w: 2.4 },
+      {
+        scene: 1,
+        do: "type",
+        doc: "Reunión",
+        block: { id: "r3", kind: "task", prefix: "[ ] ", text: "Mandar el acta al equipo" },
+        w: 1.8,
+      },
+      { scene: 1, do: "pause", w: 0.6 },
+      { scene: 2, do: "open", doc: "Notas", w: 1.2 },
+      {
+        scene: 2,
+        do: "type",
+        doc: "Notas",
+        block: { id: "n2", kind: "code", prefix: "```", text: '// lista de la compra\nconst cesta = ["pan", "café"];' },
+        w: 2.4,
+      },
+      { scene: 2, do: "join", person: "ana", w: 1 },
+      {
+        scene: 2,
+        do: "type",
+        doc: "Notas",
+        by: "ana",
+        block: { id: "n3", kind: "p", text: "Yo añado fruta y leche." },
+        w: 2,
+      },
+      { scene: 2, do: "pause", w: 1 },
+    ],
   },
   features: {
     title: "Lo que hace noter por ti.",
@@ -135,7 +214,7 @@ export const landing = {
         hint: "",
         text: "Abre el menú de comandos.",
         input: "/",
-        menu: ["Texto", "Título 1", "Título 2", "Lista", "Tareas", "Cita", "Código"],
+        menu: slashMenu,
       },
       {
         id: "code",
@@ -152,15 +231,7 @@ export const landing = {
         text: "Abre el menú de estilo.",
         input: "Clic derecho sobre el texto",
         sample: { before: "Revisar el ", word: "presupuesto", after: " antes del jueves." },
-        menu: [
-          { label: "Cortar", shortcut: "Ctrl X" },
-          { label: "Copiar", shortcut: "Ctrl C" },
-          { label: "Pegar", shortcut: "Ctrl V" },
-          null,
-          { label: "Negrita", shortcut: "Ctrl B" },
-          { label: "Cursiva", shortcut: "Ctrl I" },
-          { label: "Código en línea", shortcut: "Ctrl E" },
-        ],
+        menu: contextMenu,
       },
     ],
   },
@@ -189,6 +260,38 @@ export const landing = {
     cta: "Únete a la lista",
     github: "Ver el código en GitHub",
     soon: "Próximamente: IA integrada vía MCP. Tu agente podrá editar documentos contigo.",
+  },
+  faq: {
+    title: "Preguntas frecuentes.",
+    subtitle: "Y sus respuestas.",
+    caption: "Lo que más nos preguntan sobre noter. Si falta algo, escríbenos en GitHub.",
+    items: [
+      {
+        question: "¿noter es gratis de verdad?",
+        answer: "Sí. Todo está incluido, sin planes de pago ni límite de documentos.",
+      },
+      {
+        question: "¿Qué significa que sea open source?",
+        answer:
+          "Que el código está publicado en GitHub. Puedes revisarlo, proponer mejoras o alojar noter en tu propio servidor.",
+      },
+      {
+        question: "¿Quién puede ver mis notas?",
+        answer: "Solo tú. Un documento lo ven otras personas únicamente si decides compartirlo.",
+      },
+      {
+        question: "¿Puedo escribir con otras personas a la vez?",
+        answer: "Todavía no. La colaboración en tiempo real está en camino y será gratis, como el resto.",
+      },
+      {
+        question: "¿Para qué sirve la lista de espera?",
+        answer: "Para avisarte por email en cuanto puedas entrar. No te escribiremos para nada más.",
+      },
+      {
+        question: "¿Tendrá inteligencia artificial?",
+        answer: "Sí, vía MCP: podrás conectar tu agente de IA para que edite documentos contigo.",
+      },
+    ],
   },
   footer: {
     note: "Proyecto open source",
