@@ -51,7 +51,7 @@ function InlineRename({ value, label, onCommit, onCancel }) {
 
 function rowClass(active, selected, hintKey, id) {
   return cn(
-    "flex h-8 w-full items-center gap-1 rounded-sm pr-2 text-left text-sm",
+    "flex h-11 w-full items-center gap-1 rounded-sm pr-2 text-left text-sm md:h-8",
     active || selected ? "bg-line text-ink" : "text-ink hover:bg-line/60",
     hintKey === `${id}:inside` && "bg-accent/10",
     hintKey === `${id}:before` && "shadow-[inset_0_2px_0_0_var(--color-accent)]",
@@ -237,13 +237,13 @@ export function FileTree() {
                 ) : (
                   <button
                     type="button"
-                    className="min-w-0 flex-1 truncate text-left"
+                    className="flex h-full min-w-0 flex-1 items-center text-left"
                     onClick={() => {
                       if (!openFolder) useEditorStore.getState().toggleFolder(folder.id);
                       else useEditorStore.getState().selectItem({ type: "folder", id: folder.id });
                     }}
                   >
-                    {folder.name}
+                    <span className="truncate">{folder.name}</span>
                   </button>
                 )}
               </div>
@@ -296,10 +296,10 @@ export function FileTree() {
               ) : (
                 <button
                   type="button"
-                  className="min-w-0 flex-1 truncate text-left"
+                  className="flex h-full min-w-0 flex-1 items-center text-left"
                   onClick={() => ui.openDocument(document.id)}
                 >
-                  {document.title}
+                  <span className="truncate">{document.title}</span>
                 </button>
               )}
             </div>
@@ -349,10 +349,10 @@ export function FileTree() {
                 <FileIcon className="size-4 shrink-0 text-muted" />
                 <button
                   type="button"
-                  className="min-w-0 flex-1 truncate text-left"
+                  className="flex h-full min-w-0 flex-1 items-center text-left"
                   onClick={() => ui.openDocument(document.id)}
                 >
-                  {document.title}
+                  <span className="truncate">{document.title}</span>
                 </button>
               </div>
             );
