@@ -78,6 +78,20 @@ body {
   }
 }
 
+/* Minisalto de cada letra del logo de la navbar (ver Navbar.jsx). */
+@keyframes letter-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-0.3em);
+  }
+  70% {
+    transform: translateY(0.04em);
+  }
+}
+
 @keyframes type-in {
   from {
     opacity: 0;
