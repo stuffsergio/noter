@@ -14,8 +14,6 @@ Quien crea el documento puede quitar el acceso. La otra persona no puede invitar
 
 ## El archivo compartido
 
-A la otra persona el archivo le aparece en la barra lateral, en el grupo «Compartidos contigo». Puede abrirlo y escribir.
+A la otra persona el archivo le aparece en la barra lateral, en el grupo «Compartidos contigo». Puede abrirlo y escribir a la vez que tú.
 
-El texto es el mismo para las dos cuentas. Se guarda solo, igual que el resto de documentos.
-
-Esto todavía no es escribir a la vez con cursores en vivo.
+Verás su nombre y su cursor dentro del documento, y el texto entra en vivo, como en un documento compartido. Se guarda solo.

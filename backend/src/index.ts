@@ -1,12 +1,15 @@
 import { buildApp } from "./app.js";
+import { startCollaboration } from "./collaboration.js";
 import { config } from "./config.js";
 import { prisma } from "./db.js";
 import { startSessionCleanup } from "./session.js";
 
 const app = await buildApp();
+const collaboration = startCollaboration();
 startSessionCleanup();
 
 const shutdown = async () => {
+  await collaboration.destroy();
   await app.close();
   await prisma.$disconnect();
 };

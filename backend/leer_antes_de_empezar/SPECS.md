@@ -17,8 +17,8 @@ Lo escribió el agente del frontend a partir de lo que necesita el frontend de n
 3. **Perfil**: editar el nombre y el nombre de usuario, comprobar si un nombre de usuario está libre y eliminar la cuenta con confirmación.
 4. **Árbol de carpetas y documentos** del editor: crear, listar, renombrar, mover y eliminar.
 5. **Documentos**: leer y guardar su contenido (JSON de TipTap) con autoguardado frecuente.
-6. **Compartir un documento** con otra cuenta, por nombre de usuario o por email, para que las dos editen el mismo JSON (sección 4.6). No es edición en tiempo real.
-7. **Futuro** (no se implementa ahora, pero el diseño no debe impedirlo): colaborar en tiempo real y un servidor MCP para que un agente de IA edite documentos.
+6. **Compartir un documento** con otra cuenta, por nombre de usuario o por email (sección 4.6). Las dos personas editan a la vez por WebSocket y ven el cursor de la otra.
+7. **Futuro** (no se implementa ahora, pero el diseño no debe impedirlo): rol `viewer`, invitación por enlace y un servidor MCP para que un agente de IA edite documentos.
 
 ---
 
@@ -435,7 +435,7 @@ Documentadas en `.env.example`:
 
 No se implementa ahora, pero el diseño no debe impedirlo:
 
-- **Colaboración en tiempo real**: varias personas editando a la vez con Yjs (por ejemplo Hocuspocus) por WebSocket. Cuando llegue, el contenido pasará a guardarse también como estado Yjs. Compartir el documento para que otra cuenta edite el mismo JSON ya está hecho (sección 4.6): no hay enlaces de invitación ni rol `viewer`.
+- **Colaboración en tiempo real**: hecha. Hocuspocus escucha en el puerto `1234` y el frontend llega por `/collaboration`. El estado Yjs se guarda en `documents.yjs_state`. Siguen fuera el rol `viewer` y la invitación por enlace.
 - **Servidor MCP**: permitirá que un agente de IA autorizado por el usuario lea y edite sus documentos. Necesitará tokens de API por usuario con permisos acotados.
 - **Cambio de email y recuperación de contraseña**: requieren envío de emails.
 - **Aviso por email a la lista de espera** cuando se abra la app.

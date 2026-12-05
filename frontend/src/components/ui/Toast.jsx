@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { randomId } from "@/lib/id";
 import { cn } from "@/lib/cn";
 import { ToastContext } from "./toast-context";
 
@@ -12,7 +13,7 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
   const push = useCallback((toast) => {
-    const id = crypto.randomUUID();
+    const id = randomId();
     setToasts((current) => [...current, { id, variant: "default", ...toast }]);
     window.setTimeout(() => {
       setToasts((current) => current.filter((item) => item.id !== id));

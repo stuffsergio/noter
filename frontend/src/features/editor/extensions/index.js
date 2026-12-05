@@ -1,4 +1,6 @@
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import Collaboration from "@tiptap/extension-collaboration";
+import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import TaskItem from "@tiptap/extension-task-item";
@@ -16,9 +18,14 @@ const CodeBlock = CodeBlockLowlight.extend({
   },
 });
 
-export function createExtensions(onSlash) {
+export function createExtensions(onSlash, collab) {
   return [
-    StarterKit.configure({ codeBlock: false }),
+    StarterKit.configure({
+      codeBlock: false,
+      link: false,
+      underline: false,
+      ...(collab ? { undoRedo: false } : {}),
+    }),
     Underline,
     Link.configure({
       openOnClick: false,
@@ -39,5 +46,14 @@ export function createExtensions(onSlash) {
     }),
     CodeBlock.configure({ lowlight, defaultLanguage: null }),
     SlashCommand.configure({ onChange: onSlash }),
+    ...(collab
+      ? [
+          Collaboration.configure({ document: collab.ydoc }),
+          CollaborationCaret.configure({
+            provider: collab.provider,
+            user: collab.user,
+          }),
+        ]
+      : []),
   ];
 }

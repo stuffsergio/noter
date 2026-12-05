@@ -6,9 +6,11 @@ import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
 import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/hooks/useAuth";
 import { getDocument } from "@/services";
 import { cn } from "@/lib/cn";
 import { bindEditor, markDirty } from "./autosave";
+import { openCollabSession } from "./live";
 import { filterSlashCommands, runSlashCommand } from "./commands";
 import { asDocumentContent, EMPTY_DOCUMENT, readContent, rememberContent } from "./content-cache";
 import {
@@ -52,7 +54,24 @@ function normalizeHref(value) {
   return `https://${trimmed}`;
 }
 
-function EditorSurface({ id, active, initialContent }) {
+function PeerNames({ peers }) {
+  if (!peers.length) return null;
+  return (
+    <ul className="mb-4 flex flex-wrap justify-end gap-2" aria-label="También en el documento">
+      {peers.map((peer) => (
+        <li
+          key={`${peer.name}-${peer.color}`}
+          className="rounded-full px-2.5 py-1 text-xs text-white"
+          style={{ background: peer.color }}
+        >
+          {peer.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function EditorSurface({ id, active, initialContent, hasYjs = false, collab = null, peers = [] }) {
   const push = useToast();
   const { open } = useContextMenu();
   const scroller = useRef(null);
@@ -62,7 +81,9 @@ function EditorSurface({ id, active, initialContent }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [href, setHref] = useState("");
   const linkFormId = `enlace-${id}`;
-  const [extensions] = useState(() => createExtensions((payload) => emitSlash(id, payload)));
+  const [extensions] = useState(() =>
+    createExtensions((payload) => emitSlash(id, payload), collab),
+  );
   const [editorProps] = useState(() => ({
     attributes: {
       class: "editor-prose",
@@ -77,16 +98,28 @@ function EditorSurface({ id, active, initialContent }) {
   const editor = useEditor(
     {
       extensions,
-      content: initialContent,
+      ...(collab ? {} : { content: initialContent }),
       immediatelyRender: true,
       editorProps,
       onUpdate({ transaction }) {
         if (!isBridgeArmed(id) || !transaction.docChanged) return;
-        markDirty(id);
+        if (collab) collab.noteLocalChange();
+        else markDirty(id);
       },
     },
     [id],
   );
+
+  useEffect(() => {
+    if (!editor || !collab) return undefined;
+    const seed = ({ state } = {}) => {
+      if (state === false) return;
+      collab.seed(editor, initialContent, hasYjs);
+    };
+    collab.provider.on("synced", seed);
+    if (collab.provider.isSynced) seed({ state: true });
+    return () => collab.provider.off("synced", seed);
+  }, [collab, editor, hasYjs, initialContent]);
 
   useEffect(() => {
     if (!editor) return undefined;
@@ -305,6 +338,7 @@ function EditorSurface({ id, active, initialContent }) {
         onClickCapture={onClickCapture}
       >
         <div className="mx-auto min-h-full max-w-3xl">
+          <PeerNames peers={peers} />
           <EditorContent editor={editor} />
         </div>
       </div>
@@ -378,6 +412,7 @@ export function DocumentEditor({ id, active }) {
   const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState(cached ? "ready" : "loading");
   const [content, setContent] = useState(cached ?? EMPTY_DOCUMENT);
+  const [hasYjs, setHasYjs] = useState(false);
 
   useEffect(() => {
     if (attempt === 0 && readContent(id)) return undefined;
@@ -388,6 +423,7 @@ export function DocumentEditor({ id, active }) {
         const next = asDocumentContent(data.document?.content);
         rememberContent(id, next);
         setContent(next);
+        setHasYjs(Boolean(data.document?.hasYjs));
         setPhase("ready");
       })
       .catch((error) => {
@@ -422,5 +458,81 @@ export function DocumentEditor({ id, active }) {
     );
   }
 
-  return <EditorSurface key={id} id={id} active={active} initialContent={content} />;
+  if (import.meta.env.VITE_USE_MOCKS === "true") {
+    return <EditorSurface key={id} id={id} active={active} initialContent={content} />;
+  }
+  return (
+    <CollaborativeDocument key={id} id={id} active={active} initialContent={content} hasYjs={hasYjs} />
+  );
+}
+
+function CollaborativeDocument({ id, active, initialContent, hasYjs }) {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const userName = user?.name;
+  const [session, setSession] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [peers, setPeers] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    const next = openCollabSession({
+      id,
+      user: { id: userId, name: userName },
+      onPhase(nextPhase) {
+        if (!alive) return;
+        if (nextPhase === "ready") setFailed(false);
+        if (nextPhase === "error") setFailed(true);
+      },
+      onPeers(nextPeers) {
+        if (alive) setPeers(nextPeers);
+      },
+    });
+    const show = setTimeout(() => {
+      if (alive) setSession(next);
+    }, 0);
+    const fail = setTimeout(() => {
+      if (alive && !next.provider.isSynced) setFailed(true);
+    }, 8000);
+    return () => {
+      alive = false;
+      clearTimeout(show);
+      clearTimeout(fail);
+      next.destroy();
+    };
+  }, [id, userId, userName]);
+
+  if (!session) return <DocumentSkeleton active={active} />;
+  if (failed && !session.provider.isSynced) {
+    if (!active) return null;
+    return (
+      <div className="grid h-full place-items-center px-6 text-center">
+        <div>
+          <p className="text-ink">No se ha podido conectar con el documento.</p>
+          <Button
+            className="mt-4"
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setFailed(false);
+              session.provider.connect();
+            }}
+          >
+            Reintentar
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <EditorSurface
+      id={id}
+      active={active}
+      initialContent={initialContent}
+      hasYjs={hasYjs}
+      collab={session}
+      peers={peers}
+    />
+  );
 }

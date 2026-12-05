@@ -8,6 +8,18 @@ const editors = new Map();
 const versions = new Map();
 const timers = new Map();
 const chains = new Map();
+const live = new Set();
+const liveRetries = new Map();
+
+export function setLiveDocument(id, enabled) {
+  if (enabled) live.add(id);
+  else live.delete(id);
+}
+
+export function setLiveRetry(id, retry) {
+  if (retry) liveRetries.set(id, retry);
+  else liveRetries.delete(id);
+}
 
 function documentAlive(id) {
   return useEditorStore.getState().tree.documents.some((document) => document.id === id);
@@ -79,7 +91,7 @@ async function execute(id, version, attempt) {
 }
 
 export function markDirty(id) {
-  if (!id || id.startsWith("tmp:")) return;
+  if (!id || id.startsWith("tmp:") || live.has(id)) return;
   const version = touch(id);
   clearTimer(id);
   setStatus(id, "dirty");
@@ -92,6 +104,10 @@ export function markDirty(id) {
 
 export function saveNow(id) {
   if (!id || id.startsWith("tmp:")) return Promise.resolve(false);
+  if (live.has(id)) {
+    liveRetries.get(id)?.();
+    return Promise.resolve(true);
+  }
   const version = touch(id);
   clearTimer(id);
   return enqueue(id, () => execute(id, version, 0));

@@ -31,7 +31,7 @@ export default function RegisterPage() {
     setPending(true);
     try {
       await register(values);
-      navigate("/editor");
+      navigate("/entrar");
     } catch (cause) {
       setFieldErrors(cause?.fields ?? {});
       if (!cause?.fields) setError(cause?.message || "No se ha podido crear la cuenta.");
