@@ -117,6 +117,64 @@ export const createDocumentSchema = z.object({
   folderId: parentIdSchema.optional(),
 });
 
+const shareNeedsOneMessage = "Indica un usuario o un email.";
+const shareNeedsOnlyOneMessage = "Indica un usuario o un email, no los dos.";
+
+export const addDocumentMemberSchema = z
+  .object({
+    username: z.string({ invalid_type_error: usernameMessage }).optional(),
+    email: z.string({ invalid_type_error: emailMessage }).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const hasUsername = value.username !== undefined;
+    const hasEmail = value.email !== undefined;
+    if (hasUsername && hasEmail) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: shareNeedsOnlyOneMessage,
+        path: ["username"],
+      });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: shareNeedsOnlyOneMessage,
+        path: ["email"],
+      });
+      return;
+    }
+    if (!hasUsername && !hasEmail) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: shareNeedsOneMessage,
+      });
+      return;
+    }
+    if (hasUsername) {
+      const parsed = usernameSchema.safeParse(value.username);
+      if (!parsed.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: parsed.error.issues[0]?.message ?? usernameMessage,
+          path: ["username"],
+        });
+      }
+      return;
+    }
+    const parsed = emailSchema.safeParse(value.email);
+    if (!parsed.success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: parsed.error.issues[0]?.message ?? emailMessage,
+        path: ["email"],
+      });
+    }
+  })
+  .transform((value) => {
+    if (value.username !== undefined && value.email === undefined) {
+      return { username: value.username.trim().toLowerCase() };
+    }
+    return { email: (value.email ?? "").trim().toLowerCase() };
+  });
+
 export const updateDocumentSchema = z
   .object({
     title: z

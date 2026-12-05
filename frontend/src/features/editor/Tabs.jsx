@@ -57,7 +57,9 @@ export function Tabs() {
             onContextMenu={(event) => {
               if (event.target instanceof Element && event.target.closest("input")) return;
               open(event, [
-                { label: "Renombrar", onSelect: () => setRenamingId(id) },
+                ...(document?.role === "editor"
+                  ? []
+                  : [{ label: "Renombrar", onSelect: () => setRenamingId(id) }]),
                 { label: "Cerrar", onSelect: () => onClose(id) },
                 {
                   label: "Cerrar las demás",

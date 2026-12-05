@@ -14,4 +14,7 @@ export {
   getDocument,
   updateDocument,
   deleteDocument,
+  listMembers,
+  addMember,
+  removeMember,
 } from "./documents";

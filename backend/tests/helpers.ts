@@ -21,7 +21,14 @@ export async function resetDb() {
   const connection = await mysql.createConnection(url);
   try {
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
-    for (const table of ["documents", "folders", "sessions", "waitlist_entries", "users"]) {
+    for (const table of [
+      "document_members",
+      "documents",
+      "folders",
+      "sessions",
+      "waitlist_entries",
+      "users",
+    ]) {
       await connection.query(`TRUNCATE TABLE \`${table}\``);
     }
     await connection.query("SET FOREIGN_KEY_CHECKS = 1");

@@ -193,9 +193,15 @@ export const useEditorStore = create((set, get) => ({
       clientKey,
       folderId: parentId,
       title: "Sin título",
-      position: nextPosition(get().tree.documents.filter((document) => (document.folderId ?? null) === parentId)),
+      position: nextPosition(
+        get().tree.documents.filter(
+          (document) => document.role !== "editor" && (document.folderId ?? null) === parentId,
+        ),
+      ),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      role: "owner",
+      shared: false,
     };
     patchDocuments([...get().tree.documents, optimistic]);
     set({ selectedItem: { type: "document", id: tempId } });
@@ -220,6 +226,8 @@ export const useEditorStore = create((set, get) => ({
                   position: server.position,
                   createdAt: server.createdAt,
                   updatedAt: server.updatedAt,
+                  role: server.role === "editor" ? "editor" : "owner",
+                  shared: Boolean(server.shared),
                 }
               : document,
           ),
@@ -372,8 +380,12 @@ export const useEditorStore = create((set, get) => ({
   async moveDocument(id, folderId, position) {
     if (id.startsWith("tmp:")) return false;
     const snapshot = get().tree.documents.map((document) => ({ ...document }));
-    const next = applyMove(snapshot, "document", id, folderId, position);
-    patchDocuments(next);
+    const current = snapshot.find((document) => document.id === id);
+    if (!current || current.role === "editor") return false;
+    const shared = snapshot.filter((document) => document.role === "editor");
+    const owned = snapshot.filter((document) => document.role !== "editor");
+    const next = applyMove(owned, "document", id, folderId, position);
+    patchDocuments([...next, ...shared]);
     if (folderId) get().revealFolder(folderId);
     try {
       await updateDocument(id, { folderId, position });
@@ -401,6 +413,8 @@ export const useEditorStore = create((set, get) => ({
   },
 
   async deleteDocument(id) {
+    const existing = get().tree.documents.find((document) => document.id === id);
+    if (existing?.role === "editor") return false;
     let realId = id;
     if (id.startsWith("tmp:")) {
       const created = await creates.get(id);

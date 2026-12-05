@@ -15,3 +15,15 @@ export function updateDocument(id, data) {
 export function deleteDocument(id) {
   return request("DELETE", `/documents/${id}`);
 }
+
+export function listMembers(documentId) {
+  return request("GET", `/documents/${documentId}/members`);
+}
+
+export function addMember(documentId, data) {
+  return request("POST", `/documents/${documentId}/members`, data);
+}
+
+export function removeMember(documentId, userId) {
+  return request("DELETE", `/documents/${documentId}/members/${userId}`);
+}

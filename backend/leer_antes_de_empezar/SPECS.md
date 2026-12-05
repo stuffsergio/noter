@@ -1,6 +1,6 @@
 ## AQUÍ ESCRIBE EL AGENTE
 
-Implementado en diciembre de 2026. El contrato de la sección 4 (rutas, cuerpos, respuestas y códigos) es el que consume el frontend: no hace falta cambiar `src/services/` ni los mocks. Las decisiones de implementación están en la sección 9.
+Implementado en diciembre de 2026. El contrato de la sección 4 (rutas, cuerpos, respuestas y códigos) es el que consume el frontend. Compartir añade `role`, `shared` y las rutas de miembros: el editor tiene que leerlos. El resto de rutas no cambia. Las decisiones de implementación están en la sección 9.
 
 # SPECS - Backend de noter
 
@@ -17,7 +17,8 @@ Lo escribió el agente del frontend a partir de lo que necesita el frontend de n
 3. **Perfil**: editar el nombre y el nombre de usuario, comprobar si un nombre de usuario está libre y eliminar la cuenta con confirmación.
 4. **Árbol de carpetas y documentos** del editor: crear, listar, renombrar, mover y eliminar.
 5. **Documentos**: leer y guardar su contenido (JSON de TipTap) con autoguardado frecuente.
-6. **Futuro** (no se implementa ahora, pero el diseño no debe impedirlo): compartir documentos y colaborar en tiempo real, y un servidor MCP para que un agente de IA edite documentos.
+6. **Compartir un documento** con otra cuenta, por nombre de usuario o por email, para que las dos editen el mismo JSON (sección 4.6). No es edición en tiempo real.
+7. **Futuro** (no se implementa ahora, pero el diseño no debe impedirlo): colaborar en tiempo real y un servidor MCP para que un agente de IA edite documentos.
 
 ---
 
@@ -174,14 +175,14 @@ Decisión: se adopta esta propuesta, con MySQL 8 en lugar de PostgreSQL. El camb
 
 - Cuerpo: `{ "confirmation": "Eliminar ana_dev" }`
 - El servidor comprueba que `confirmation` es **exactamente** `"Eliminar " + username` (distingue mayúsculas y no recorta espacios). Es la segunda capa de la doble confirmación que pide el producto.
-- Si coincide: elimina el usuario, sus sesiones, carpetas y documentos (en cascada), borra la cookie y responde `204`.
+- Si coincide: elimina el usuario, sus sesiones, carpetas, documentos y filas de `DocumentMember` (en cascada), borra la cookie y responde `204`. Los documentos de otras personas en los que esta cuenta era editor siguen existiendo; esta cuenta deja de tener acceso. Si esta cuenta era la dueña, el documento desaparece también para los editores.
 - Si no coincide: `400 INVALID_CONFIRMATION`.
 
 ### 4.4 Árbol de carpetas y documentos (requieren sesión)
 
 **`GET /api/tree`**
 
-- Devuelve todas las carpetas y documentos del usuario **sin el contenido** de los documentos:
+- Devuelve las carpetas del usuario y los documentos que puede abrir, **sin el contenido** de los documentos. Las carpetas siguen siendo solo las suyas: no se enseña la carpeta del dueño de un documento compartido.
 
 ```json
 {
@@ -189,13 +190,25 @@ Decisión: se adopta esta propuesta, con MySQL 8 en lugar de PostgreSQL. El camb
     { "id": "uuid", "name": "Trabajo", "parentId": null, "position": 0, "createdAt": "...", "updatedAt": "..." }
   ],
   "documents": [
-    { "id": "uuid", "title": "Ideas", "folderId": "uuid-o-null", "position": 0, "createdAt": "...", "updatedAt": "..." }
+    {
+      "id": "uuid",
+      "title": "Ideas",
+      "folderId": "uuid-o-null",
+      "position": 0,
+      "role": "owner",
+      "shared": false,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
   ]
 }
 ```
 
 - `parentId: null` y `folderId: null` significan que el elemento está en la raíz.
-- `position` es un entero que indica el orden dentro de su carpeta (de menor a mayor).
+- `position` es un entero que indica el orden dentro de su carpeta (de menor a mayor). En un documento donde el usuario es editor, `position` es la del dueño; no se recalcula dentro del árbol de quien edita.
+- Cada documento lleva `role` y `shared`:
+  - Documentos propios: `role: "owner"`. `shared` es `true` si existe al menos un `DocumentMember`; si no, `false`. Van primero, en el orden de siempre (`position`, luego `createdAt`).
+  - Documentos donde el usuario es editor: se añaden después. `folderId` es `null`, `role: "editor"`, `shared: true`. No incluyen `content`. El orden entre ellos es la fecha en que se les dio acceso.
 
 **`POST /api/folders`**
 
@@ -213,7 +226,7 @@ Decisión: se adopta esta propuesta, con MySQL 8 en lugar de PostgreSQL. El camb
 
 **`DELETE /api/folders/:id`**
 
-- Elimina la carpeta, todas sus subcarpetas y todos los documentos que contienen (en cascada).
+- Elimina la carpeta, todas sus subcarpetas y todos los documentos que contienen (en cascada). Con cada documento se borran también sus `DocumentMember`.
 - Respuestas: `204`, `404 NOT_FOUND`.
 
 ### 4.5 Documentos (requieren sesión)
@@ -235,9 +248,12 @@ Contenido inicial de un documento nuevo:
 
 **`GET /api/documents/:id`**
 
-- Respuestas: `200 { "document": Document }`, `404 NOT_FOUND`.
+- Dueño: el documento de siempre, más `role: "owner"` y `shared` (`true` si hay al menos un editor).
+- Editor: el mismo `title` y `content`, con `folderId: null`, `role: "editor"` y `shared: true`. No se devuelve la carpeta del dueño.
+- Quien no es dueño ni editor: `404 NOT_FOUND` con el mensaje `"No se ha encontrado el documento."`. La respuesta es la misma si el id no existe: no se revela que el documento exista.
+- `POST /api/documents` no añade `role` ni `shared`. Esos campos llegan en este GET y en `GET /api/tree`.
 
-**Objeto `Document`**:
+**Objeto `Document` en el GET** (con acceso):
 
 ```json
 {
@@ -246,6 +262,8 @@ Contenido inicial de un documento nuevo:
   "folderId": null,
   "position": 0,
   "content": { "type": "doc", "content": [] },
+  "role": "owner",
+  "shared": false,
   "createdAt": "...",
   "updatedAt": "..."
 }
@@ -255,15 +273,76 @@ Contenido inicial de un documento nuevo:
 
 - Cuerpo (todos opcionales, al menos uno): `{ "title": "...", "folderId": "uuid-o-null", "position": 1, "content": { ... } }`
 - Este endpoint lo usa el **autoguardado**: el frontend lo llama como máximo una vez por segundo y por documento mientras el usuario escribe. Tiene que responder rápido (objetivo: menos de 150 ms con 1 MB de contenido).
-- Al cambiar `folderId` o `position`, el servidor reordena los documentos hermanos para que las posiciones sigan siendo consecutivas, igual que en las carpetas.
-- Política de conflictos: **gana la última escritura**. No hay control de versiones en este alcance.
+- El dueño puede cambiar título, contenido, carpeta y posición. Al cambiar `folderId` o `position`, el servidor reordena los documentos hermanos para que las posiciones sigan siendo consecutivas, igual que en las carpetas.
+- Un editor puede cambiar `title` y `content`. Si el cuerpo trae `folderId` o `position` (aunque el valor coincida con el actual), `403 FORBIDDEN` con el mensaje `"Solo quien creó el documento puede moverlo."` y no se guarda nada de esa petición.
+- Quien no tiene acceso: `404 NOT_FOUND`, `"No se ha encontrado el documento."`.
+- Política de conflictos: **gana la última escritura**. No hay control de versiones en este alcance. Dueño y editores escriben el mismo JSON.
 - Respuestas:
   - `200 { "document": { "id": "uuid", "updatedAt": "..." } }` (sin `content`, para no reenviarlo).
-  - `400 VALIDATION_ERROR`, `404 NOT_FOUND`, `413 PAYLOAD_TOO_LARGE`.
+  - `400 VALIDATION_ERROR`, `403 FORBIDDEN`, `404 NOT_FOUND`, `413 PAYLOAD_TOO_LARGE`.
 
 **`DELETE /api/documents/:id`**
 
-- Respuestas: `204`, `404 NOT_FOUND`.
+- Dueño: `204`.
+- Editor: `403 FORBIDDEN`, `"Solo quien creó el documento puede eliminarlo."`.
+- Quien no tiene acceso, o el id no existe: `404 NOT_FOUND`, `"No se ha encontrado el documento."`.
+
+### 4.6 Miembros de un documento (requieren sesión)
+
+Pertenencia compartida: el dueño sigue siendo `Document.userId` y no tiene fila en `DocumentMember`. En esta entrega el único `role` que se guarda es `"editor"`. No hay enlaces de invitación ni edición en tiempo real. Un editor no puede invitar ni quitar a nadie.
+
+El usuario que se devuelve en estas rutas es `{ "id", "name", "username" }`. Nunca incluye el email.
+
+**`POST /api/documents/:id/members`**
+
+- Solo el dueño.
+- Cuerpo: exactamente uno de `{ "username": "luis" }` o `{ "email": "luis@ejemplo.com" }`.
+- `username` se recorta y se pasa a minúsculas: 3 a 30 caracteres, solo `a-z`, `0-9`, `_` y `-`.
+- `email` se recorta y se pasa a minúsculas, con el mismo formato que en el registro.
+- Respuestas:
+  - `201`:
+
+```json
+{
+  "member": {
+    "user": { "id": "uuid", "name": "Luis", "username": "luis" },
+    "role": "editor",
+    "createdAt": "..."
+  }
+}
+```
+
+  - `400 VALIDATION_ERROR` si faltan los dos, vienen los dos o el formato no vale. Si faltan los dos, el mensaje es `"Indica un usuario o un email."`. Si vienen los dos, `fields.username` y `fields.email` valen `"Indica un usuario o un email, no los dos."`. Si el formato no vale, el campo usa el mismo mensaje que en el registro.
+  - `400 VALIDATION_ERROR`, `"No puedes compartirlo contigo."`, si la cuenta es la del dueño.
+  - `403 FORBIDDEN`, `"Solo quien creó el documento puede compartirlo."`, si quien llama es editor.
+  - `404 NOT_FOUND`, `"No se ha encontrado el documento."`, si no eres dueño ni editor, o el documento no existe.
+  - `404 NOT_FOUND`, `"No hay ninguna cuenta con ese usuario o email."`, si la cuenta no existe. Este mensaje solo lo recibe el dueño.
+  - `409 ALREADY_MEMBER`, `"Esa persona ya tiene acceso."`, si ya es editor.
+
+**`GET /api/documents/:id/members`**
+
+- Dueño y editores. Quien no tiene acceso: `404 NOT_FOUND`, `"No se ha encontrado el documento."`.
+- `200`. El dueño va primero y no lleva `createdAt`. Los editores van después, por `createdAt` ascendente:
+
+```json
+{
+  "members": [
+    { "user": { "id": "uuid", "name": "Ana", "username": "ana_dev" }, "role": "owner" },
+    {
+      "user": { "id": "uuid", "name": "Luis", "username": "luis" },
+      "role": "editor",
+      "createdAt": "..."
+    }
+  ]
+}
+```
+
+**`DELETE /api/documents/:id/members/:userId`**
+
+- Solo el dueño. `204` sin cuerpo.
+- Editor: `403 FORBIDDEN`, `"Solo quien creó el documento puede quitar el acceso."`.
+- Quien no tiene acceso, el documento no existe, o ese usuario no es editor: `404 NOT_FOUND`, `"No se ha encontrado el documento."`.
+- Quitar al dueño: `400 VALIDATION_ERROR`, `"No puedes quitar a quien creó el documento."`. No hay fila de dueño que borrar.
 
 ---
 
@@ -311,9 +390,20 @@ Document
   createdAt     timestamptz
   updatedAt     timestamptz
   índice: (userId, folderId, position)
+
+DocumentMember
+  id            uuid, PK
+  documentId    uuid, FK -> Document (ON DELETE CASCADE)
+  userId        uuid, FK -> User (ON DELETE CASCADE)
+  role          varchar(16)   // en esta entrega solo "editor"
+  createdAt     timestamptz
+  único: (documentId, userId)
+  índice: (userId)
 ```
 
-- Toda consulta de `Folder` y `Document` se filtra siempre por el `userId` de la sesión.
+- El dueño del documento es `Document.userId`. No tiene fila en `DocumentMember`.
+- Las carpetas se consultan siempre con el `userId` de la sesión.
+- Un documento lo lee y edita su dueño o un editor (`DocumentMember`). Quien no es ninguna de las dos cosas recibe 404, aunque conozca el id.
 - Las sesiones caducadas se borran con una tarea periódica (una vez al día) o de forma perezosa al leerlas.
 
 ---
@@ -345,7 +435,7 @@ Documentadas en `.env.example`:
 
 No se implementa ahora, pero el diseño no debe impedirlo:
 
-- **Compartir y colaborar**: tabla `DocumentMember` (`documentId`, `userId`, `role`: `owner` | `editor` | `viewer`), invitaciones por email o enlace, y edición en tiempo real con Yjs (por ejemplo Hocuspocus) por WebSocket. Cuando llegue, el contenido pasará a guardarse también como estado Yjs.
+- **Colaboración en tiempo real**: varias personas editando a la vez con Yjs (por ejemplo Hocuspocus) por WebSocket. Cuando llegue, el contenido pasará a guardarse también como estado Yjs. Compartir el documento para que otra cuenta edite el mismo JSON ya está hecho (sección 4.6): no hay enlaces de invitación ni rol `viewer`.
 - **Servidor MCP**: permitirá que un agente de IA autorizado por el usuario lea y edite sus documentos. Necesitará tokens de API por usuario con permisos acotados.
 - **Cambio de email y recuperación de contraseña**: requieren envío de emails.
 - **Aviso por email a la lista de espera** cuando se abra la app.
@@ -354,7 +444,7 @@ No se implementa ahora, pero el diseño no debe impedirlo:
 
 ## 9. Decisiones de implementación
 
-No cambian el contrato de la sección 4. El frontend no tiene que adaptar `src/services/` ni `src/services/mocks/`.
+Salvo el acceso compartido descrito en la sección 4, estas decisiones no cambian el resto del contrato. El frontend tiene que adaptar la lectura del árbol, del documento y las rutas de miembros.
 
 - Stack de la sección 2, con Fastify. La sesión es la cookie `noter_session`; en la base se guarda su SHA-256. La contraseña se hashea con argon2id.
 - Los mensajes de error están en español y, cuando el mock del frontend define un texto, se usa ese mismo texto.
@@ -363,7 +453,7 @@ No cambian el contrato de la sección 4. El frontend no tiene que adaptar `src/s
 - Además del índice del modelo, `sessions` tiene un índice por `expiresAt` para borrar las sesiones caducadas. Se borran al leerlas si ya caducaron y, además, una vez al día.
 - La caducidad de 30 días se renueva en cada petición que trae una sesión válida.
 - `GET /api/tree` no carga la columna `content`. El autoguardado solo escribe los campos que vienen en el cuerpo.
-- El motor es **MySQL 8**, no PostgreSQL. El contrato de la API no cambia: el frontend no tiene que adaptar `src/services/` ni los mocks.
+- El motor es **MySQL 8**, no PostgreSQL. El cambio de motor no añade ni quita campos al contrato.
 - Docker publica MySQL en el puerto **3306**. Si el servicio local `MySQL80` de Windows ocupa ese puerto, hay que dejar solo uno de los dos en marcha.
 - Los identificadores son UUID en `CHAR(36)`. Las fechas son `DATETIME(3)` en UTC.
 - `password_hash` es `VARCHAR(255)` y `token_hash` es `VARCHAR(64)` con índice único. MySQL no permite un `UNIQUE` sobre `TEXT` sin prefijo, y el hash de argon2id y el SHA-256 caben en esas longitudes.

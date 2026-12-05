@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
 import { saveNow } from "./autosave";
 import { modShortcut } from "./platform";
+import { ShareDialog } from "./ShareDialog";
 import { useEditorStore } from "./store";
 import { Tabs } from "./Tabs";
 
@@ -38,10 +39,21 @@ function SaveStatus({ status, onRetry }) {
 export function TopBar() {
   const sidebarOpen = useEditorStore((state) => state.sidebarOpen);
   const activeTabId = useEditorStore((state) => state.activeTabId);
+  const activeDocument = useEditorStore((state) => {
+    if (!state.activeTabId || state.activeTabId.startsWith("tmp:")) return null;
+    return state.tree.documents.find((document) => document.id === state.activeTabId) ?? null;
+  });
   const status = useEditorStore((state) => (activeTabId ? state.saveStatus[activeTabId] : undefined));
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareId = activeDocument?.id ?? null;
+  const [trackedShareId, setTrackedShareId] = useState(shareId);
+  if (shareId !== trackedShareId) {
+    setTrackedShareId(shareId);
+    setShareOpen(false);
+  }
   const menuRef = useRef(null);
   const initial = (user?.name || "N").trim().charAt(0).toUpperCase() || "N";
 
@@ -78,6 +90,11 @@ export function TopBar() {
       <div className="hidden shrink-0 sm:block" aria-live="polite">
         <SaveStatus status={status} onRetry={() => activeTabId && saveNow(activeTabId)} />
       </div>
+      {activeDocument ? (
+        <Button variant="ghost" size="sm" className="shrink-0" aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
+          Compartir
+        </Button>
+      ) : null}
       <div ref={menuRef} className="relative shrink-0">
         <button
           type="button"
@@ -114,6 +131,15 @@ export function TopBar() {
           </div>
         ) : null}
       </div>
+      {activeDocument ? (
+        <ShareDialog
+          open={shareOpen}
+          documentId={activeDocument.id}
+          title={activeDocument.title}
+          canManage={activeDocument.role !== "editor"}
+          onClose={() => setShareOpen(false)}
+        />
+      ) : null}
     </header>
   );
 }
