@@ -59,6 +59,13 @@ function rowClass(active, selected, hintKey, id) {
   );
 }
 
+function ownedTreeOf(tree) {
+  return {
+    folders: tree.folders,
+    documents: tree.documents.filter((document) => document.role !== "editor"),
+  };
+}
+
 export function FileTree() {
   const tree = useEditorStore((state) => state.tree);
   const expandedFolderIds = useEditorStore((state) => state.expandedFolderIds);
@@ -67,6 +74,11 @@ export function FileTree() {
   const { open } = useContextMenu();
   const ui = useEditorUi();
   const [hint, setHint] = useState(null);
+  const ownedTree = ownedTreeOf(tree);
+  const sharedDocuments = tree.documents
+    .filter((document) => document.role === "editor")
+    .slice()
+    .sort((a, b) => (a.title || "").localeCompare(b.title || "", "es") || a.id.localeCompare(b.id));
 
   useEffect(() => {
     if (!ui.rename) return undefined;
@@ -105,7 +117,7 @@ export function FileTree() {
   }
 
   function allowDrop(event, nextHint) {
-    const move = resolveDrop(tree, getDragSession(), nextHint);
+    const move = resolveDrop(ownedTree, getDragSession(), nextHint);
     if (!move) {
       setHint(null);
       return;
@@ -117,7 +129,7 @@ export function FileTree() {
 
   function drop(event, nextHint) {
     event.preventDefault();
-    const move = resolveDrop(useEditorStore.getState().tree, clearDragSession(), nextHint);
+    const move = resolveDrop(ownedTreeOf(useEditorStore.getState().tree), clearDragSession(), nextHint);
     setHint(null);
     if (!move) return;
     if (move.type === "folder") useEditorStore.getState().moveFolder(move.id, move.parentId, move.position);
@@ -142,6 +154,10 @@ export function FileTree() {
     ]);
   }
 
+  function sharedMenu(event, document) {
+    open(event, [{ label: "Abrir", onSelect: () => ui.openDocument(document.id) }]);
+  }
+
   function folderMenu(event, folder) {
     open(event, [
       { label: "Nuevo documento", onSelect: () => ui.createItem("document", folder.id) },
@@ -152,8 +168,8 @@ export function FileTree() {
   }
 
   function renderLevel(parentId, level) {
-    const folders = siblings(tree.folders, "folder", parentId);
-    const documents = siblings(tree.documents, "document", parentId);
+    const folders = siblings(ownedTree.folders, "folder", parentId);
+    const documents = siblings(ownedTree.documents, "document", parentId);
     return (
       <>
         {folders.map((folder) => {
@@ -315,6 +331,34 @@ export function FileTree() {
       }}
     >
       {renderLevel(null, 0)}
+      {sharedDocuments.length ? (
+        <div role="group" aria-label="Compartidos contigo" className="mt-2">
+          <p className="px-2 pt-2 pb-1 text-xs text-muted">Compartidos contigo</p>
+          {sharedDocuments.map((document) => {
+            const active = document.id === activeTabId;
+            return (
+              <div
+                key={document.id}
+                role="treeitem"
+                aria-selected={active}
+                data-tree-item
+                className={rowClass(active, false, null, document.id)}
+                style={{ paddingLeft: 28 }}
+                onContextMenu={(event) => sharedMenu(event, document)}
+              >
+                <FileIcon className="size-4 shrink-0 text-muted" />
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 truncate text-left"
+                  onClick={() => ui.openDocument(document.id)}
+                >
+                  {document.title}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       <div className="min-h-8 flex-1" />
     </div>
   );

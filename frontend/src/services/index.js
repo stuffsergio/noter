@@ -20,3 +20,6 @@ export const createDocument = services.createDocument;
 export const getDocument = services.getDocument;
 export const updateDocument = services.updateDocument;
 export const deleteDocument = services.deleteDocument;
+export const listMembers = services.listMembers;
+export const addMember = services.addMember;
+export const removeMember = services.removeMember;

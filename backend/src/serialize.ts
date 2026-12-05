@@ -51,3 +51,24 @@ export function toDocument(document: DocumentRow, includeContent = false) {
     updatedAt: base.updatedAt,
   };
 }
+
+export function toMemberUser(user: { id: string; name: string; username: string }) {
+  return {
+    id: user.id,
+    name: user.name,
+    username: user.username,
+  };
+}
+
+export function toAccessibleDocument(
+  document: DocumentRow,
+  access: { role: "owner" | "editor"; shared: boolean },
+  includeContent = false,
+) {
+  const visible = access.role === "editor" ? { ...document, folderId: null } : document;
+  return {
+    ...toDocument(visible, includeContent),
+    role: access.role,
+    shared: access.shared,
+  };
+}

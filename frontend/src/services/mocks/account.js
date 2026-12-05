@@ -126,9 +126,13 @@ export async function deleteMe(confirmation) {
   if (confirmation !== `Eliminar ${user.username}`) {
     fail(400, "INVALID_CONFIRMATION", "La confirmación no coincide.");
   }
+  const ownedIds = new Set(db.documents.filter((item) => item.userId === user.id).map((item) => item.id));
   db.users = db.users.filter((item) => item.id !== user.id);
   db.folders = db.folders.filter((item) => item.userId !== user.id);
   db.documents = db.documents.filter((item) => item.userId !== user.id);
+  db.members = (db.members ?? []).filter(
+    (item) => item.userId !== user.id && !ownedIds.has(item.documentId),
+  );
   writeDb(db);
   setSession(null);
   return null;

@@ -1,4 +1,5 @@
 import { delay, fail, now, readDb, requireUser, uid, writeDb } from "./db";
+import { documentShared, presentDocument } from "./documents";
 
 function nextPosition(items) {
   return items.reduce((max, item) => Math.max(max, item.position), -1) + 1;
@@ -17,13 +18,20 @@ export async function getTree() {
     });
   const documents = db.documents
     .filter((document) => document.userId === user.id)
-    .map((document) => {
-      const copy = { ...document };
-      delete copy.userId;
-      delete copy.content;
-      return copy;
-    });
-  return { folders, documents };
+    .map((document) =>
+      presentDocument(document, {
+        withContent: false,
+        role: "owner",
+        shared: documentShared(db, document.id),
+      }),
+    );
+  const sharedIds = new Set(
+    (db.members ?? []).filter((item) => item.userId === user.id).map((item) => item.documentId),
+  );
+  const shared = db.documents
+    .filter((document) => sharedIds.has(document.id) && document.userId !== user.id)
+    .map((document) => presentDocument(document, { withContent: false, role: "editor", shared: true }));
+  return { folders, documents: [...documents, ...shared] };
 }
 
 export async function createFolder(data) {
@@ -104,8 +112,12 @@ export async function deleteFolder(id) {
   const folder = db.folders.find((item) => item.id === id && item.userId === user.id);
   if (!folder) fail(404, "NOT_FOUND", "No se ha encontrado la carpeta.");
   const ids = new Set([id, ...descendants(db.folders, id)]);
+  const removedDocIds = new Set(
+    db.documents.filter((item) => ids.has(item.folderId)).map((item) => item.id),
+  );
   db.folders = db.folders.filter((item) => !ids.has(item.id));
   db.documents = db.documents.filter((item) => !ids.has(item.folderId));
+  db.members = (db.members ?? []).filter((item) => !removedDocIds.has(item.documentId));
   writeDb(db);
   return null;
 }

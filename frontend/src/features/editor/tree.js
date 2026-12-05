@@ -89,6 +89,9 @@ function endPosition(items, type, parentId, movingId) {
 
 export function resolveDrop(tree, drag, hint) {
   if (!drag || drag.kind !== "item" || drag.id.startsWith("tmp:")) return null;
+  if (drag.type === "document" && tree.documents.find((document) => document.id === drag.id)?.role === "editor") {
+    return null;
+  }
   const items = drag.type === "folder" ? tree.folders : tree.documents;
 
   const finish = (parentId, position) => {

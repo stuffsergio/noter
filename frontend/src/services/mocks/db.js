@@ -3,6 +3,8 @@ import { ApiError } from "../api/client";
 const DB_KEY = "noter-mock-db";
 const SESSION_KEY = "noter-mock-session";
 
+export const FIXTURE_ANA_ID = "fixture-ana";
+
 function emptyDb() {
   return {
     waitlistBase: 128,
@@ -10,7 +12,24 @@ function emptyDb() {
     users: [],
     folders: [],
     documents: [],
+    members: [],
   };
+}
+
+function ensureShareFixtures(db) {
+  if (!Array.isArray(db.members)) db.members = [];
+  if (!Array.isArray(db.users)) db.users = [];
+  const hasAna = db.users.some((user) => user.username === "ana" || user.email === "ana@noter.dev");
+  if (!hasAna) {
+    db.users.push({
+      id: FIXTURE_ANA_ID,
+      name: "Ana",
+      username: "ana",
+      email: "ana@noter.dev",
+      password: "noter-ana",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+  }
 }
 
 export function delay() {
@@ -19,13 +38,15 @@ export function delay() {
 }
 
 export function readDb() {
+  let db;
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (!raw) return emptyDb();
-    return { ...emptyDb(), ...JSON.parse(raw) };
+    db = raw ? { ...emptyDb(), ...JSON.parse(raw) } : emptyDb();
   } catch {
-    return emptyDb();
+    db = emptyDb();
   }
+  ensureShareFixtures(db);
+  return db;
 }
 
 export function writeDb(db) {

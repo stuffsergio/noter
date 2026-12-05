@@ -1,3 +1,4 @@
+import { isValidEmail, normalizeEmail } from "@/lib/validators";
 import { delay, fail, now, readDb, requireUser, uid, writeDb } from "./db";
 
 const EMPTY_DOC = { type: "doc", content: [{ type: "paragraph" }] };
@@ -6,11 +7,67 @@ function nextPosition(items) {
   return items.reduce((max, item) => Math.max(max, item.position), -1) + 1;
 }
 
-function publicDocument(document, { withContent = true } = {}) {
-  const rest = { ...document };
+export function presentDocument(document, { withContent = true, role = "owner", shared = false } = {}) {
+  const rest = { ...document, role, shared: Boolean(shared) };
   delete rest.userId;
   if (!withContent) delete rest.content;
+  if (role === "editor") rest.folderId = null;
   return rest;
+}
+
+export function findAccess(db, user, documentId) {
+  const document = db.documents.find((item) => item.id === documentId);
+  if (!document) return null;
+  if (document.userId === user.id) return { document, role: "owner" };
+  const member = (db.members ?? []).find(
+    (item) => item.documentId === documentId && item.userId === user.id,
+  );
+  if (!member) return null;
+  return { document, role: "editor" };
+}
+
+export function documentShared(db, documentId) {
+  return (db.members ?? []).some((item) => item.documentId === documentId);
+}
+
+function memberUser(user) {
+  return { id: user.id, name: user.name, username: user.username };
+}
+
+function requireAccess(db, user, documentId) {
+  const access = findAccess(db, user, documentId);
+  if (!access) fail(404, "NOT_FOUND", "No se ha encontrado el documento.");
+  return access;
+}
+
+function text(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function findInvitee(db, user, data) {
+  const username = text(data?.username).toLowerCase();
+  const email = text(data?.email);
+  if (!username && !email) fail(400, "VALIDATION_ERROR", "Escribe un usuario o un email.");
+  if (username && email) fail(400, "VALIDATION_ERROR", "Indica un usuario o un email.");
+  if (email) {
+    const normalized = normalizeEmail(email);
+    if (!isValidEmail(normalized)) fail(400, "VALIDATION_ERROR", "Introduce un email válido.");
+    if (normalized === normalizeEmail(user.email)) {
+      fail(400, "VALIDATION_ERROR", "No puedes compartirlo contigo.");
+    }
+    const found = db.users.find((item) => item.email === normalized);
+    if (found?.id === user.id) fail(400, "VALIDATION_ERROR", "No puedes compartirlo contigo.");
+    if (!found) fail(404, "NOT_FOUND", "No hay ninguna cuenta con ese usuario o email.");
+    return found;
+  }
+  if (username === user.username) fail(400, "VALIDATION_ERROR", "No puedes compartirlo contigo.");
+  if (!/^[a-z0-9_-]{3,30}$/.test(username)) {
+    fail(400, "VALIDATION_ERROR", "Ese nombre de usuario no es válido.");
+  }
+  const found = db.users.find((item) => item.username === username);
+  if (!found) fail(404, "NOT_FOUND", "No hay ninguna cuenta con ese usuario o email.");
+  if (found.id === user.id) fail(400, "VALIDATION_ERROR", "No puedes compartirlo contigo.");
+  return found;
 }
 
 export async function createDocument(data) {
@@ -42,24 +99,32 @@ export async function createDocument(data) {
   };
   db.documents.push(document);
   writeDb(db);
-  return { document: publicDocument(document) };
+  return { document: presentDocument(document, { role: "owner", shared: false }) };
 }
 
 export async function getDocument(id) {
   await delay();
   const db = readDb();
   const user = requireUser(db);
-  const document = db.documents.find((item) => item.id === id && item.userId === user.id);
-  if (!document) fail(404, "NOT_FOUND", "No se ha encontrado el documento.");
-  return { document: publicDocument(document) };
+  const access = requireAccess(db, user, id);
+  return {
+    document: presentDocument(access.document, {
+      role: access.role,
+      shared: access.role === "editor" || documentShared(db, id),
+    }),
+  };
 }
 
 export async function updateDocument(id, data) {
   await delay();
   const db = readDb();
   const user = requireUser(db);
-  const document = db.documents.find((item) => item.id === id && item.userId === user.id);
-  if (!document) fail(404, "NOT_FOUND", "No se ha encontrado el documento.");
+  const access = requireAccess(db, user, id);
+  const moving = data.folderId !== undefined || typeof data.position === "number";
+  if (access.role !== "owner" && moving) {
+    fail(403, "FORBIDDEN", "Solo quien lo creó puede mover el documento.");
+  }
+  const document = access.document;
   if (data.title != null) {
     const title = data.title.trim();
     if (title.length < 1 || title.length > 100) {
@@ -86,9 +151,79 @@ export async function deleteDocument(id) {
   await delay();
   const db = readDb();
   const user = requireUser(db);
-  const exists = db.documents.some((item) => item.id === id && item.userId === user.id);
-  if (!exists) fail(404, "NOT_FOUND", "No se ha encontrado el documento.");
+  const access = requireAccess(db, user, id);
+  if (access.role !== "owner") {
+    fail(403, "FORBIDDEN", "Solo quien lo creó puede eliminar el documento.");
+  }
   db.documents = db.documents.filter((item) => item.id !== id);
+  db.members = (db.members ?? []).filter((item) => item.documentId !== id);
+  writeDb(db);
+  return null;
+}
+
+export async function listMembers(documentId) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const access = requireAccess(db, user, documentId);
+  const owner = db.users.find((item) => item.id === access.document.userId);
+  const editors = (db.members ?? [])
+    .filter((item) => item.documentId === documentId)
+    .map((item) => {
+      const account = db.users.find((entry) => entry.id === item.userId);
+      if (!account) return null;
+      return { user: memberUser(account), role: "editor", createdAt: item.createdAt };
+    })
+    .filter(Boolean);
+  const members = [];
+  if (owner) {
+    members.push({
+      user: memberUser(owner),
+      role: "owner",
+      createdAt: access.document.createdAt,
+    });
+  }
+  members.push(...editors);
+  return { members };
+}
+
+export async function addMember(documentId, data) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const access = requireAccess(db, user, documentId);
+  if (access.role !== "owner") fail(403, "FORBIDDEN", "Solo quien lo creó puede compartir.");
+  const invitee = findInvitee(db, user, data);
+  const already = (db.members ?? []).some(
+    (item) => item.documentId === documentId && item.userId === invitee.id,
+  );
+  if (already) fail(409, "ALREADY_MEMBER", "Esa persona ya tiene acceso.");
+  const createdAt = now();
+  db.members.push({
+    id: uid(),
+    documentId,
+    userId: invitee.id,
+    role: "editor",
+    createdAt,
+  });
+  writeDb(db);
+  return { member: { user: memberUser(invitee), role: "editor", createdAt } };
+}
+
+export async function removeMember(documentId, userId) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const access = requireAccess(db, user, documentId);
+  if (access.role !== "owner") fail(403, "FORBIDDEN", "Solo quien lo creó puede compartir.");
+  if (userId === access.document.userId) {
+    fail(400, "VALIDATION_ERROR", "No puedes quitar a quien creó el documento.");
+  }
+  const members = db.members ?? [];
+  const index = members.findIndex((item) => item.documentId === documentId && item.userId === userId);
+  if (index < 0) fail(404, "NOT_FOUND", "Esa persona no tiene acceso.");
+  members.splice(index, 1);
+  db.members = members;
   writeDb(db);
   return null;
 }
