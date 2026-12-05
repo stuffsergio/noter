@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { randomId } from "@/lib/id";
 import {
   createDocument as createDocumentRequest,
   createFolder as createFolderRequest,
@@ -47,6 +48,7 @@ export const useEditorStore = create((set, get) => ({
   openTabs: [],
   activeTabId: null,
   saveStatus: {},
+  presence: {},
 
   reportError(message) {
     reportError({ message, variant: "error" });
@@ -65,6 +67,7 @@ export const useEditorStore = create((set, get) => ({
       openTabs: stored.openTabs,
       activeTabId: stored.activeTabId,
       saveStatus: {},
+      presence: {},
     });
   },
 
@@ -179,6 +182,19 @@ export const useEditorStore = create((set, get) => ({
     set({ saveStatus: { ...get().saveStatus, [id]: status } });
   },
 
+  setPresence(documentId, userIds) {
+    const current = get().presence[documentId] ?? [];
+    if (current.length === userIds.length && current.every((id, index) => id === userIds[index])) return;
+    set({ presence: { ...get().presence, [documentId]: userIds } });
+  },
+
+  clearPresence(documentId) {
+    if (!get().presence[documentId]) return;
+    const presence = { ...get().presence };
+    delete presence[documentId];
+    set({ presence });
+  },
+
   forgetDocument(id) {
     get().removeTab(id);
     patchDocuments(get().tree.documents.filter((document) => document.id !== id));
@@ -186,8 +202,8 @@ export const useEditorStore = create((set, get) => ({
 
   createDocument(folderId) {
     const parentId = folderId ?? null;
-    const tempId = `tmp:${crypto.randomUUID()}`;
-    const clientKey = crypto.randomUUID();
+    const tempId = `tmp:${randomId()}`;
+    const clientKey = randomId();
     const optimistic = {
       id: tempId,
       clientKey,
@@ -253,8 +269,8 @@ export const useEditorStore = create((set, get) => ({
 
   createFolder(parentId) {
     const parent = parentId ?? null;
-    const tempId = `tmp:${crypto.randomUUID()}`;
-    const clientKey = crypto.randomUUID();
+    const tempId = `tmp:${randomId()}`;
+    const clientKey = randomId();
     const optimistic = {
       id: tempId,
       clientKey,

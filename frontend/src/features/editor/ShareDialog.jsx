@@ -14,7 +14,7 @@ function byAccess(members) {
   });
 }
 
-export function ShareDialog({ open, documentId, title, canManage, onClose }) {
+export function ShareDialog({ open, documentId, title, canManage, onClose, onUpdated }) {
   const push = useToast();
   const inputId = useId();
   const activeKey = open && documentId ? documentId : null;
@@ -86,6 +86,7 @@ export function ShareDialog({ open, documentId, title, canManage, onClose }) {
       });
       setQuery("");
       setFormStatus("success");
+      onUpdated?.();
       push({ message: `Compartido con ${member.user.name}.`, variant: "success" });
     } catch (error) {
       setFormStatus("error");
@@ -100,6 +101,7 @@ export function ShareDialog({ open, documentId, title, canManage, onClose }) {
     try {
       await removeMember(documentId, userId);
       setMembers((current) => current.filter((member) => member.user.id !== userId));
+      onUpdated?.();
       setFormStatus((status) => (status === "error" ? "idle" : status));
       setFormError("");
     } catch (error) {
@@ -113,7 +115,7 @@ export function ShareDialog({ open, documentId, title, canManage, onClose }) {
   const people = byAccess(members);
 
   return (
-    <Modal open={open} title={`Compartir «${title || "Sin título"}»`} onClose={onClose}>
+    <Modal open={open} animated title={`Compartir «${title || "Sin título"}»`} onClose={onClose}>
       {showForm ? (
         <form className="flex flex-col gap-2" onSubmit={onAdd}>
           <label className="flex flex-col gap-1.5 text-sm" htmlFor={inputId}>

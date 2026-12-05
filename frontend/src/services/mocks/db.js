@@ -1,3 +1,4 @@
+import { randomId } from "@/lib/id";
 import { ApiError } from "../api/client";
 
 const DB_KEY = "noter-mock-db";
@@ -54,7 +55,7 @@ export function writeDb(db) {
 }
 
 export function uid() {
-  return crypto.randomUUID();
+  return randomId();
 }
 
 export function now() {

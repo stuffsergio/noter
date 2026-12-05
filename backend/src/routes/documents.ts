@@ -88,8 +88,15 @@ export async function documentRoutes(app: FastifyInstance) {
     if (!access) throw new AppError(404, "NOT_FOUND", missingDocument);
     const shared =
       access.role === "editor" ? true : await documentIsShared(prisma, id);
+    const stored = await prisma.$queryRaw<Array<{ yjs_state: Buffer | null }>>`
+      SELECT yjs_state FROM documents WHERE id = ${id}
+    `;
+    const yjsState = stored[0]?.yjs_state;
     return {
-      document: toAccessibleDocument(access.document, { role: access.role, shared }, true),
+      document: {
+        ...toAccessibleDocument(access.document, { role: access.role, shared }, true),
+        hasYjs: Boolean(yjsState && yjsState.length > 0),
+      },
     };
   });
 

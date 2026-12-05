@@ -20,8 +20,8 @@ export default function LoginPage() {
     setPending(true);
     try {
       await login({ email, password });
-      const redirect = params.get("redirect") || "/editor";
-      navigate(redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : "/editor");
+      const redirect = params.get("redirect") || "/entrar";
+      navigate(redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : "/entrar");
     } catch (cause) {
       setError(
         cause?.code === "INVALID_CREDENTIALS"

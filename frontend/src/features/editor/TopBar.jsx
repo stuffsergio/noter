@@ -5,11 +5,56 @@ import { Button } from "@/components/ui/Button";
 import { Loader } from "@/components/ui/Loader";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
+import { listMembers } from "@/services";
 import { saveNow } from "./autosave";
 import { modShortcut } from "./platform";
 import { ShareDialog } from "./ShareDialog";
 import { useEditorStore } from "./store";
 import { Tabs } from "./Tabs";
+
+function DocumentPeople({ documentId, revision }) {
+  const online = useEditorStore((state) => state.presence[documentId] ?? []);
+  const [members, setMembers] = useState([]);
+
+  useEffect(() => {
+    let live = true;
+    listMembers(documentId)
+      .then((data) => {
+        if (live) setMembers(data.members ?? []);
+      })
+      .catch(() => {
+        if (live) setMembers([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [documentId, revision]);
+
+  if (!members.length) return null;
+  const connected = new Set(online);
+
+  return (
+    <ul className="flex shrink-0 items-center gap-1" aria-label="Personas con acceso">
+      {members.map((member) => {
+        const active = connected.has(member.user.id);
+        const initial = (member.user.name || "?").trim().charAt(0).toUpperCase() || "?";
+        return (
+          <li key={member.user.id}>
+            <span
+              title={active ? `${member.user.name} está en el documento` : member.user.name}
+              className={cn(
+                "grid size-7 place-items-center rounded-full bg-bg font-display text-xs text-ink",
+                active ? "border-2 border-success" : "border-2 border-line",
+              )}
+            >
+              {initial}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function SaveStatus({ status, onRetry }) {
   if (status === "saving") {
@@ -48,6 +93,7 @@ export function TopBar() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [peopleRevision, setPeopleRevision] = useState(0);
   const shareId = activeDocument?.id ?? null;
   const [trackedShareId, setTrackedShareId] = useState(shareId);
   if (shareId !== trackedShareId) {
@@ -90,6 +136,9 @@ export function TopBar() {
       <div className="hidden shrink-0 sm:block" aria-live="polite">
         <SaveStatus status={status} onRetry={() => activeTabId && saveNow(activeTabId)} />
       </div>
+      {activeDocument ? (
+        <DocumentPeople documentId={activeDocument.id} revision={peopleRevision} />
+      ) : null}
       {activeDocument ? (
         <Button variant="ghost" size="sm" className="shrink-0" aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
           Compartir
@@ -138,6 +187,7 @@ export function TopBar() {
           title={activeDocument.title}
           canManage={activeDocument.role !== "editor"}
           onClose={() => setShareOpen(false)}
+          onUpdated={() => setPeopleRevision((value) => value + 1)}
         />
       ) : null}
     </header>

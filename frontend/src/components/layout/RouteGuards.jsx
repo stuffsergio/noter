@@ -17,7 +17,7 @@ export function GuestRoute() {
   const { status } = useAuth();
   if (!appEnabled) return <Navigate to="/" replace />;
   if (status === "loading") return <PageSkeleton />;
-  if (status === "authenticated") return <Navigate to="/editor" replace />;
+  if (status === "authenticated") return <Navigate to="/entrar" replace />;
   return <Outlet />;
 }
 
