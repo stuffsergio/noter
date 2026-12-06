@@ -14,7 +14,8 @@ const contextMenu = [
 
 export const landing = {
   hero: {
-    title: "one file for more people",
+    // Cada elemento es una línea del titular.
+    title: ["Una nota.", "Todo tu equipo dentro."],
     headline: "Tus ideas, en un lugar tranquilo.",
     copy: "Un editor de notas open source, rápido y bonito. Escribe, organiza y comparte sin distracciones.",
     countLabel: "personas ya están en la lista",

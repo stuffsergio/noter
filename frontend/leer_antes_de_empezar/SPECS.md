@@ -505,6 +505,7 @@ Página de una columna (`max-w-2xl`) con tres bloques:
   - La URL siempre refleja la pestaña activa (`/editor/:documentId`).
 - **Indicador de guardado** a la derecha: "Guardando..." con `Loader`, "Guardado" con un check o "Error al guardar" (en rojo, con botón "Reintentar").
 - **Personas del documento**: avatares superpuestos de las demás personas (tú no sales, ya estás en el avatar de la cuenta); los conectados llevan un punto verde. El botón "Compartir" es el principal (color de acento).
+- Guardado, personas, Compartir y avatar forman un bloque a la derecha con 16 px entre cada uno, centrados en vertical con el botón (32 px de alto), y 20 px de margen hasta el borde derecho de la ventana.
 - **Avatar** (círculo `bg-ink`) con la inicial del nombre del usuario; al pulsarlo abre un menú flotante con el nombre y el @usuario, y debajo "Ajustes" (`/settings`) y "Cerrar sesión".
 
 ### 12.3 Parte lateral izquierda (`Sidebar` + `FileTree`)

@@ -59,7 +59,7 @@ export function Modal({
       )}
     >
       <div className="p-7">
-        <h2 id={titleId} className="font-display text-[1.375rem] leading-tight tracking-[-0.02em]">
+        <h2 id={titleId} className="font-sans text-[1.375rem] leading-tight tracking-[-0.02em]">
           {title}
         </h2>
         <div className="mt-3 text-[15px] leading-relaxed text-ink/75">{children}</div>

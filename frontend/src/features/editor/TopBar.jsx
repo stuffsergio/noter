@@ -105,7 +105,7 @@ function DocumentPeople({ documentId, members: allMembers, selfId }) {
             <span
               title={active ? `${member.user.name} está en el documento` : member.user.name}
               className={cn(
-                "grid size-7 place-items-center rounded-full bg-bg font-display text-xs ring-2 ring-surface",
+                "grid size-7 place-items-center rounded-full bg-bg font-sans text-xs ring-2 ring-surface",
                 active ? "text-ink" : "text-ink/40",
               )}
             >
@@ -227,7 +227,7 @@ export function TopBar() {
   }
 
   return (
-    <header className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-bg px-1 md:h-12 md:border-0 md:bg-transparent md:px-2">
+    <header className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-bg px-1 md:h-12 md:border-0 md:bg-transparent md:pr-5 md:pl-2">
       <button
         type="button"
         aria-label={sidebarLabel}
@@ -261,11 +261,14 @@ export function TopBar() {
         <WaveLink text="noter" to="/" className="px-1.5 font-display text-[19px] tracking-tight text-ink" />
       </div>
       <Tabs />
-      <div className="hidden shrink-0 md:block" aria-live="polite">
-        <SaveStatus status={status} onRetry={() => activeTabId && saveNow(activeTabId)} />
-      </div>
       <div className="sr-only md:hidden" aria-live="polite">
         {label}
+      </div>
+      {/* Bloque de la derecha en escritorio: Guardado, personas, Compartir y cuenta con la misma separación
+          entre sí, y todos centrados en vertical con el botón. */}
+      <div className="hidden shrink-0 items-center gap-4 md:flex">
+      <div className="flex h-8 shrink-0 items-center" aria-live="polite">
+        <SaveStatus status={status} onRetry={() => activeTabId && saveNow(activeTabId)} />
       </div>
       {activeDocument ? <DocumentPeople documentId={activeDocument.id} members={members} selfId={user?.id} /> : null}
       {activeDocument ? (
@@ -278,13 +281,13 @@ export function TopBar() {
           Compartir
         </Button>
       ) : null}
-      <div ref={menuRef} className="relative hidden shrink-0 md:block">
+      <div ref={menuRef} className="relative shrink-0">
         <button
           type="button"
           aria-label="Cuenta"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          className="grid size-8 place-items-center rounded-full bg-ink font-display text-sm text-white transition-opacity duration-150 hover:opacity-85"
+          className="grid size-8 place-items-center rounded-full bg-ink font-sans text-sm text-white transition-opacity duration-150 hover:opacity-85"
           onClick={() => setMenuOpen((open) => !open)}
         >
           {initial}
@@ -314,6 +317,7 @@ export function TopBar() {
             </button>
           </div>
         ) : null}
+      </div>
       </div>
       <div className="ml-auto flex shrink-0 items-center md:hidden">
         <button

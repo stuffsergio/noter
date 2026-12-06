@@ -185,7 +185,7 @@ export function ShareDialog({ open, documentId, title, canManage, onClose, onUpd
                 <li key={member.user.id} className="flex items-center gap-3 py-1.5">
                   <span
                     aria-hidden="true"
-                    className="grid size-9 shrink-0 place-items-center rounded-full bg-surface font-display text-sm text-ink"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-surface font-sans text-sm text-ink"
                   >
                     {(member.user.name || "?").trim().charAt(0).toUpperCase() || "?"}
                   </span>
