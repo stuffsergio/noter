@@ -8,7 +8,7 @@ export default function NotFoundPage() {
         <h1 className="mt-3 font-display text-4xl tracking-tight">Esta página no existe</h1>
         <Link
           to="/"
-          className="mt-6 inline-flex h-11 items-center rounded-full bg-accent px-5 font-display text-white"
+          className="mt-6 inline-flex h-11 items-center rounded-full bg-accent px-5 font-sans text-white"
         >
           Volver al inicio
         </Link>

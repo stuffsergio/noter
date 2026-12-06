@@ -130,7 +130,7 @@ export function WaitlistInput({
                 aria-busy={status === "loading"}
                 transition={SPRING}
                 whileTap={reduce ? undefined : { scale: 0.97 }}
-                className="relative flex h-full shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-accent px-5 font-display text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-default"
+                className="relative flex h-full shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-accent px-5 font-sans text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-default"
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   {status === "loading" ? (

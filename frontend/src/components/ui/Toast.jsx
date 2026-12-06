@@ -30,7 +30,7 @@ export function ToastProvider({ children }) {
           <div
             key={toast.id}
             role="status"
-            className={cn("noter-pop flex items-start gap-3 rounded-[16px] px-4 py-3 text-sm text-ink", FLOATING)}
+            className={cn("noter-pop flex items-start gap-3 rounded-[16px] px-4 py-3 font-sans text-sm text-ink", FLOATING)}
           >
             <span aria-hidden="true" className={cn("mt-1.5 size-2 shrink-0 rounded-full", tones[toast.variant] ?? tones.default)} />
             <span className="min-w-0 flex-1 leading-relaxed">{toast.message}</span>

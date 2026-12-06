@@ -37,7 +37,7 @@ export function PricingSection() {
               <p className="mt-1.5 text-[16px] text-ink/65">{pricing.planNote}</p>
             </div>
             <div>
-              <p className="flex flex-wrap items-baseline gap-x-3 font-apple">
+              <p className="flex flex-wrap items-baseline gap-x-3 font-display">
                 <span className="text-[clamp(4.5rem,10vw,7.5rem)] leading-none font-semibold tracking-[-0.045em]">
                   {pricing.price}
                 </span>
@@ -47,7 +47,7 @@ export function PricingSection() {
                 <button
                   type="button"
                   onClick={scrollToWaitlist}
-                  className="inline-flex h-12 items-center rounded-full bg-accent px-5 font-display text-white transition-opacity duration-150 hover:opacity-90"
+                  className="inline-flex h-12 items-center rounded-full bg-accent px-5 font-sans text-white transition-opacity duration-150 hover:opacity-90"
                 >
                   {pricing.cta}
                 </button>
@@ -55,7 +55,7 @@ export function PricingSection() {
                   href={githubUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-12 items-center gap-2 rounded-full bg-bg px-5 font-display transition-colors duration-150 hover:bg-bg/70"
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-bg px-5 font-sans transition-colors duration-150 hover:bg-bg/70"
                 >
                   <GithubIcon className="size-4" />
                   {pricing.github}
