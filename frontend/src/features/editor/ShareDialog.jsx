@@ -118,10 +118,15 @@ export function ShareDialog({ open, documentId, title, canManage, onClose, onUpd
     <Modal open={open} animated title={`Compartir «${title || "Sin título"}»`} onClose={onClose}>
       {showForm ? (
         <form className="flex flex-col gap-2" onSubmit={onAdd}>
-          <label className="flex flex-col gap-1.5 text-sm" htmlFor={inputId}>
+          <label className="text-sm text-muted" htmlFor={inputId}>
             Usuario o email
+          </label>
+          {/* Campo en píldora con el botón dentro, como el de la lista de espera de la landing. */}
+          <div className="flex h-12 items-center gap-2 rounded-full bg-surface pr-1.5 pl-4 transition-shadow duration-150 focus-within:shadow-[inset_0_0_0_1px_rgba(5,5,5,0.2)]">
             <Input
               id={inputId}
+              className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-[15px] focus-visible:outline-none"
+              style={{ outline: "none" }}
               value={query}
               placeholder="usuario o ana@email.com"
               autoComplete="off"
@@ -136,7 +141,10 @@ export function ShareDialog({ open, documentId, title, canManage, onClose, onUpd
                 }
               }}
             />
-          </label>
+            <Button type="submit" size="sm" disabled={formStatus === "loading"}>
+              {formStatus === "loading" ? <Loader label="Añadiendo" /> : "Añadir"}
+            </Button>
+          </div>
           {formStatus === "error" ? (
             <p role="alert" className="text-sm text-danger">
               {formError}
@@ -147,17 +155,12 @@ export function ShareDialog({ open, documentId, title, canManage, onClose, onUpd
               Acceso añadido.
             </p>
           ) : null}
-          <div>
-            <Button type="submit" size="sm" disabled={formStatus === "loading"}>
-              {formStatus === "loading" ? <Loader label="Añadiendo" /> : "Añadir"}
-            </Button>
-          </div>
         </form>
       ) : (
         <p>Puedes editar este documento. Solo quien lo creó puede compartir.</p>
       )}
 
-      <div className="mt-5">
+      <div className="mt-6">
         <p className="text-sm text-muted">Personas con acceso</p>
         {listStatus === "loading" ? (
           <div className="mt-3">
@@ -175,12 +178,18 @@ export function ShareDialog({ open, documentId, title, canManage, onClose, onUpd
           </p>
         ) : null}
         {listStatus === "ready" ? (
-          <ul className="mt-1">
+          <ul className="mt-2 flex flex-col gap-1">
             {people.map((member) => {
               const ownerRow = member.role === "owner";
               return (
-                <li key={member.user.id} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-b-0">
-                  <div className="min-w-0">
+                <li key={member.user.id} className="flex items-center gap-3 py-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-surface font-display text-sm text-ink"
+                  >
+                    {(member.user.name || "?").trim().charAt(0).toUpperCase() || "?"}
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-ink">{member.user.name}</p>
                     <p className="truncate text-sm text-muted">@{member.user.username}</p>
                   </div>

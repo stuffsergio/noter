@@ -170,6 +170,12 @@ body {
   animation: noter-pop 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Scroll de la hoja del documento: fino y del color de las líneas, para no romper la hoja blanca. */
+.editor-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
 .editor-prose {
   min-height: 100%;
   font-family: var(--font-sans);
@@ -351,7 +357,8 @@ dialog.modal-pop[data-entered="true"] {
 }
 
 dialog.modal-pop[data-entered="true"]::backdrop {
-  background: rgb(5 5 5 / 0.3);
+  background: rgb(5 5 5 / 0.25);
+  backdrop-filter: blur(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {

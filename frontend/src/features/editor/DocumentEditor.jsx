@@ -26,14 +26,14 @@ import {
 } from "./editor-bridge";
 import { createExtensions } from "./extensions";
 import { modShortcut } from "./platform";
-import { MobileDocumentTitle, MobileEditorBars } from "./MobileEditorBars";
+import { DocumentTitle, MobileEditorBars } from "./MobileEditorBars";
 import { SlashCommandMenu } from "./SlashCommandMenu";
 import { useEditorStore } from "./store";
 
 function DocumentSkeleton({ active }) {
   if (!active) return null;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-6 py-16 md:px-10">
+    <div className="mx-auto flex w-full max-w-[44rem] flex-col gap-3 px-6 py-16 md:px-12 md:pt-20">
       <Skeleton className="h-8 w-2/3" />
       <Skeleton className="mt-4 h-4 w-full" />
       <Skeleton className="h-4 w-11/12" />
@@ -331,7 +331,7 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
         inert={!active}
         aria-hidden={active ? undefined : true}
         className={cn(
-          "absolute inset-0 overflow-y-auto px-5 pt-6 pb-28 md:px-10 md:py-16",
+          "editor-scroll absolute inset-0 overflow-y-auto px-5 pt-6 pb-28 md:px-12 md:pt-20 md:pb-32",
           active ? "z-10" : "pointer-events-none invisible",
         )}
         onScroll={(event) => {
@@ -340,9 +340,9 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
         onContextMenu={onContextMenu}
         onClickCapture={onClickCapture}
       >
-        <div className="mx-auto min-h-full max-w-3xl">
+        <div className="mx-auto min-h-full max-w-[44rem]">
           <PeerNames peers={peers} />
-          {mobile ? <MobileDocumentTitle id={id} /> : null}
+          <DocumentTitle id={id} />
           <EditorContent editor={editor} />
         </div>
       </div>

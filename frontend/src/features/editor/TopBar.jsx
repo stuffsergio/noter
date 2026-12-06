@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { EditIcon, MoreHorizontalIcon, SidebarIcon, SidebarLeftIcon } from "@/components/icons/Icons";
+import { CheckIcon, EditIcon, MoreHorizontalIcon, SidebarIcon, SidebarLeftIcon } from "@/components/icons/Icons";
 import { Button } from "@/components/ui/Button";
 import { Loader } from "@/components/ui/Loader";
+import { FLOATING } from "@/components/ui/surface";
+import { WaveLink } from "@/components/ui/WaveText";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
 import { listMembers } from "@/services";
@@ -85,27 +87,33 @@ function revealDocument(id) {
 
 const noPresence = [];
 
-function DocumentPeople({ documentId, members }) {
+// Las demás personas del documento; tú ya estás en el avatar de la cuenta, a la derecha.
+function DocumentPeople({ documentId, members: allMembers, selfId }) {
   const online = useEditorStore((state) => state.presence[documentId] ?? noPresence);
+  const members = allMembers.filter((member) => member.user.id !== selfId);
   if (!members.length) return null;
   const connected = new Set(online);
 
   return (
-    <ul className="hidden shrink-0 items-center gap-1 md:flex" aria-label="Personas con acceso">
+    // Avatares superpuestos como en la landing: quien está en el documento lleva un punto verde; el resto, atenuado.
+    <ul className="hidden shrink-0 items-center -space-x-1.5 md:flex" aria-label="Personas con acceso">
       {members.map((member) => {
         const active = connected.has(member.user.id);
         const initial = (member.user.name || "?").trim().charAt(0).toUpperCase() || "?";
         return (
-          <li key={member.user.id}>
+          <li key={member.user.id} className="relative">
             <span
               title={active ? `${member.user.name} está en el documento` : member.user.name}
               className={cn(
-                "grid size-7 place-items-center rounded-full bg-bg font-display text-xs text-ink",
-                active ? "border-2 border-success" : "border-2 border-line",
+                "grid size-7 place-items-center rounded-full bg-bg font-display text-xs ring-2 ring-surface",
+                active ? "text-ink" : "text-ink/40",
               )}
             >
               {initial}
             </span>
+            {active ? (
+              <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-surface" />
+            ) : null}
           </li>
         );
       })}
@@ -133,12 +141,18 @@ function SaveStatus({ status, onRetry }) {
     );
   }
   if (status === "saved") {
-    return <span className="text-sm text-muted">Guardado</span>;
+    return (
+      <span className="inline-flex items-center gap-1.5 text-sm text-muted">
+        <CheckIcon className="size-3.5" />
+        Guardado
+      </span>
+    );
   }
   return null;
 }
 
-const moreItemClass = "flex min-h-11 w-full items-center rounded-sm px-3 text-left text-sm text-ink hover:bg-line/70";
+const moreItemClass = "flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm text-ink hover:bg-ink/[0.06]";
+const accountItemClass = "flex h-9 w-full items-center rounded-md px-3 text-left text-sm text-ink hover:bg-ink/[0.06]";
 
 export function TopBar() {
   const sidebarOpen = useEditorStore((state) => state.sidebarOpen);
@@ -213,29 +227,39 @@ export function TopBar() {
   }
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-bg px-1 md:h-11 md:bg-surface md:px-2">
+    <header className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-bg px-1 md:h-12 md:border-0 md:bg-transparent md:px-2">
       <button
         type="button"
         aria-label={sidebarLabel}
         aria-pressed={sidebarOpen}
         aria-keyshortcuts={modShortcut("\\")}
         title={sidebarLabel}
-        className="grid size-11 shrink-0 place-items-center rounded-sm text-ink hover:bg-line/70 md:hidden"
+        className="grid size-11 shrink-0 place-items-center rounded-full text-ink hover:bg-ink/[0.06] md:hidden"
         onClick={() => useEditorStore.getState().toggleSidebar()}
       >
         <SidebarLeftIcon className="size-5" />
       </button>
-      <button
-        type="button"
-        aria-label={sidebarLabel}
-        aria-pressed={sidebarOpen}
-        aria-keyshortcuts={modShortcut("\\")}
-        title={sidebarLabel}
-        className="hidden size-8 shrink-0 place-items-center rounded-sm text-ink hover:bg-line/70 md:grid"
-        onClick={() => useEditorStore.getState().toggleSidebar()}
+      {/* En escritorio, el bloque de la izquierda mide lo mismo que la barra lateral abierta: así las pestañas
+          empiezan justo encima de la hoja del documento. */}
+      <div
+        className={cn(
+          "hidden shrink-0 items-center gap-1 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:flex",
+          sidebarOpen ? "w-[252px]" : "w-[104px]",
+        )}
       >
-        <SidebarIcon className="size-4" />
-      </button>
+        <button
+          type="button"
+          aria-label={sidebarLabel}
+          aria-pressed={sidebarOpen}
+          aria-keyshortcuts={modShortcut("\\")}
+          title={sidebarLabel}
+          className="grid size-8 shrink-0 place-items-center rounded-full text-ink/70 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-ink"
+          onClick={() => useEditorStore.getState().toggleSidebar()}
+        >
+          <SidebarIcon className="size-4" />
+        </button>
+        <WaveLink text="noter" to="/" className="px-1.5 font-display text-[19px] tracking-tight text-ink" />
+      </div>
       <Tabs />
       <div className="hidden shrink-0 md:block" aria-live="polite">
         <SaveStatus status={status} onRetry={() => activeTabId && saveNow(activeTabId)} />
@@ -243,12 +267,11 @@ export function TopBar() {
       <div className="sr-only md:hidden" aria-live="polite">
         {label}
       </div>
-      {activeDocument ? <DocumentPeople documentId={activeDocument.id} members={members} /> : null}
+      {activeDocument ? <DocumentPeople documentId={activeDocument.id} members={members} selfId={user?.id} /> : null}
       {activeDocument ? (
         <Button
-          variant="ghost"
           size="sm"
-          className="hidden shrink-0 md:inline-flex"
+          className="hidden h-8 shrink-0 px-4 md:inline-flex"
           aria-haspopup="dialog"
           onClick={() => setShareOpen(true)}
         >
@@ -261,17 +284,22 @@ export function TopBar() {
           aria-label="Cuenta"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          className="grid size-8 place-items-center rounded-full bg-accent font-display text-sm text-white"
+          className="grid size-8 place-items-center rounded-full bg-ink font-display text-sm text-white transition-opacity duration-150 hover:opacity-85"
           onClick={() => setMenuOpen((open) => !open)}
         >
           {initial}
         </button>
         {menuOpen ? (
-          <div role="menu" aria-label="Cuenta" className="absolute top-10 right-0 z-30 w-44 rounded-lg border border-line bg-bg p-1 shadow-lg">
+          <div role="menu" aria-label="Cuenta" className={cn("noter-pop absolute top-10 right-0 z-30 w-52 origin-top-right rounded-[14px] p-1.5", FLOATING)}>
+            <div className="px-3 pt-1.5 pb-2">
+              <p className="truncate text-sm text-ink">{user?.name}</p>
+              {user?.username ? <p className="truncate text-sm text-muted">@{user.username}</p> : null}
+            </div>
+            <div className="mx-1.5 mb-1 h-px bg-line" />
             <Link
               to="/settings"
               role="menuitem"
-              className="flex h-8 items-center rounded-sm px-2 text-sm hover:bg-line/70"
+              className={accountItemClass}
               onClick={() => setMenuOpen(false)}
             >
               Ajustes
@@ -279,7 +307,7 @@ export function TopBar() {
             <button
               type="button"
               role="menuitem"
-              className="flex h-8 w-full items-center rounded-sm px-2 text-left text-sm hover:bg-line/70"
+              className={accountItemClass}
               onClick={() => signOut(() => setMenuOpen(false))}
             >
               Cerrar sesión
@@ -292,7 +320,7 @@ export function TopBar() {
           type="button"
           aria-label="Editar"
           disabled={!editorReady}
-          className="grid size-11 place-items-center rounded-sm text-ink hover:bg-line/70 disabled:opacity-40"
+          className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06] disabled:opacity-40"
           onClick={focusEditor}
         >
           <EditIcon className="size-5" />
@@ -303,7 +331,7 @@ export function TopBar() {
             aria-label="Más acciones"
             aria-expanded={moreOpen}
             aria-haspopup="menu"
-            className="grid size-11 place-items-center rounded-sm text-ink hover:bg-line/70"
+            className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06]"
             onClick={() => setMoreOpen((open) => !open)}
           >
             <MoreHorizontalIcon className="size-5" />
@@ -312,7 +340,7 @@ export function TopBar() {
             <div
               role="menu"
               aria-label="Más acciones"
-              className="absolute top-12 right-0 z-30 max-h-[70dvh] w-64 overflow-y-auto rounded-lg border border-line bg-bg p-1 shadow-lg"
+              className={cn("noter-pop absolute top-12 right-0 z-30 max-h-[70dvh] w-64 origin-top-right overflow-y-auto rounded-[18px] p-1.5", FLOATING)}
             >
               {label ? (
                 <p className={cn("flex min-h-11 items-center px-3 text-sm", status === "error" ? "text-danger" : "text-muted")}>
