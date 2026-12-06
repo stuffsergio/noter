@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLenis } from "lenis/react";
 import { motion, useReducedMotion } from "motion/react";
 import { CloseIcon, GithubIcon, MenuIcon } from "@/components/icons/Icons";
@@ -8,6 +8,32 @@ import { scrollToWaitlist } from "@/features/landing/scroll";
 import { cn } from "@/lib/cn";
 
 const TOP_REVEAL = 48;
+
+// Fuera de la landing (por ejemplo en /docs), los enlaces a secciones (#features) apuntan a la landing.
+function useNavTargets() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const onLanding = pathname === "/";
+  return {
+    onLanding,
+    href: (href) => (href.startsWith("#") && !onLanding ? `/${href}` : href),
+    isCurrent: (href) => href.startsWith("/") && href.length > 1 && pathname.startsWith(href),
+    // En la landing baja al formulario; desde otra página vuelve a la landing y lo enfoca allí.
+    joinWaitlist: () => (onLanding ? scrollToWaitlist() : navigate("/", { state: { waitlist: true } })),
+  };
+}
+
+function NavLink({ href, className, children, ...props }) {
+  return href.startsWith("/") ? (
+    <Link to={href} className={className} {...props}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} className={className} {...props}>
+      {children}
+    </a>
+  );
+}
 
 // Superficie de la barra y del menú móvil: blanco translúcido, desenfoque y sombra en tres capas.
 const SURFACE =
@@ -33,9 +59,10 @@ const HOP_STEP_MS = 55; // retraso entre letras
 
 function Logo() {
   const [wave, setWave] = useState(0);
+  const { onLanding } = useNavTargets();
   return (
-    <a
-      href="#inicio"
+    <NavLink
+      href={onLanding ? "#inicio" : "/"}
       aria-label={LOGO}
       onPointerEnter={() => setWave((count) => count + 1)}
       className="font-display text-[19px] tracking-tight text-ink"
@@ -53,7 +80,7 @@ function Logo() {
           {letter}
         </span>
       ))}
-    </a>
+    </NavLink>
   );
 }
 
@@ -64,6 +91,7 @@ const SLIDE = { type: "spring", duration: 0.35, bounce: 0.1 };
 
 function NavLinks() {
   const reduce = useReducedMotion();
+  const targets = useNavTargets();
   const list = useRef(null);
   const [pill, setPill] = useState(null); // { x, width, visible, instant }
 
@@ -95,18 +123,19 @@ function NavLinks() {
         />
       )}
       {landing.nav.links.map((link) => {
-        const handlers = { onPointerEnter: show, onFocus: show, onBlur: hide };
+        const current = targets.isCurrent(link.href);
         return (
           <li key={link.href}>
-            {link.href.startsWith("/") ? (
-              <Link to={link.href} className={LINK} {...handlers}>
-                {link.label}
-              </Link>
-            ) : (
-              <a href={link.href} className={LINK} {...handlers}>
-                {link.label}
-              </a>
-            )}
+            <NavLink
+              href={targets.href(link.href)}
+              aria-current={current ? "page" : undefined}
+              className={cn(LINK, current && "text-ink")}
+              onPointerEnter={show}
+              onFocus={show}
+              onBlur={hide}
+            >
+              {link.label}
+            </NavLink>
           </li>
         );
       })}
@@ -119,6 +148,7 @@ export function Navbar() {
   const [hidden, setHidden] = useState(false);
   const openRef = useRef(false);
   const hiddenRef = useRef(false);
+  const targets = useNavTargets();
 
   const setMenuOpen = useCallback((next) => {
     openRef.current = next;
@@ -170,7 +200,7 @@ export function Navbar() {
             <GithubIcon className="size-4" />
             <span className="hidden sm:inline">GitHub</span>
           </a>
-          <button type="button" onClick={scrollToWaitlist} className={cn(PRIMARY, "hidden md:inline-flex")}>
+          <button type="button" onClick={targets.joinWaitlist} className={cn(PRIMARY, "hidden md:inline-flex")}>
             {landing.nav.cta}
           </button>
           <button
@@ -188,23 +218,14 @@ export function Navbar() {
         <ul className="flex flex-col p-2">
           {landing.nav.links.map((link) => (
             <li key={link.href}>
-              {link.href.startsWith("/") ? (
-                <Link
-                  to={link.href}
-                  className="block rounded-lg px-4 py-3 text-ink transition-colors duration-150 hover:bg-surface"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {link.label}
-                </Link>
-              ) : (
-                <a
-                  href={link.href}
-                  className="block rounded-lg px-4 py-3 text-ink transition-colors duration-150 hover:bg-surface"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {link.label}
-                </a>
-              )}
+              <NavLink
+                href={targets.href(link.href)}
+                aria-current={targets.isCurrent(link.href) ? "page" : undefined}
+                className="block rounded-lg px-4 py-3 text-ink transition-colors duration-150 hover:bg-surface"
+                onClick={() => setMenuOpen(false)}
+              >
+                {link.label}
+              </NavLink>
             </li>
           ))}
           <li>
@@ -213,7 +234,7 @@ export function Navbar() {
               className={cn(PRIMARY, "mt-1 h-12 w-full justify-center")}
               onClick={() => {
                 setMenuOpen(false);
-                scrollToWaitlist();
+                targets.joinWaitlist();
               }}
             >
               {landing.nav.cta}

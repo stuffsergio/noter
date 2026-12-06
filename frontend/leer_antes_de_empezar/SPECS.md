@@ -321,6 +321,7 @@ Los humanos pidieron rehacer el diseño visual de la landing. Se mantienen color
 - Al estilo de la barra flotante de todesktop.com: píldora centrada (`h-14`, `max-w-[44rem]`, `rounded-full`) de blanco translúcido (`bg-bg/88`) con `backdrop-blur-[12px]` y una sombra suave en tres capas en vez de borde. Separada 16 px del borde superior. Tras el logotipo, un separador vertical; enlaces en `text-ink/75` (tinta al pasar el ratón) con un único fondo `bg-ink/[0.07]` que se desliza bajo el enlace señalado, como en todesktop.com: de un enlace a otro se mueve y cambia de ancho con un muelle; al salir del menú se desvanece, y si aparece desde fuera se coloca sin deslizarse. También sigue al foco del teclado (`NavLinks` en `Navbar.jsx`). GitHub es un botón secundario (blanco con contorno sutil, con texto desde `sm`) y "Únete a la lista" el principal (`bg-accent` con luz interior). Logo animado: al entrar el ratón, cada letra de "noter" da un minisalto de izquierda a derecha formando una ola (`letter-hop` en `index.css`, 55 ms entre letras); ocurre una sola vez por entrada, aunque el ratón se quede encima, y no se anima con reduced motion. El menú móvil usa la misma superficie. Se esconde al hacer scroll hacia abajo y vuelve al subir. Estilos en las constantes `SURFACE`, `LINK`, `SECONDARY` y `PRIMARY` de `Navbar.jsx`.
 - Izquierda: logotipo de texto "noter" en `font-display`.
 - Centro (escritorio): enlaces a `#features`, `#como-usar`, `#precio` (desplazamiento suave) y a `/docs`.
+- La misma navbar se usa en `/docs`. Fuera de la landing, los enlaces a secciones apuntan a `/#features`…, el logotipo lleva a `/` y "Únete a la lista" vuelve a la landing y enfoca el formulario (`state.waitlist`). El enlace de la página actual lleva `aria-current="page"`. Al llegar a la landing desde otra página (navegación PUSH), `LandingPage` va a la sección del hash o arriba del todo; al recargar o volver atrás no toca el scroll.
 - Derecha:
   - FASE 1: botón primario "Únete a la lista" que desplaza al formulario del hero y le da el foco al input.
   - FASE 2: botón primario "Abrir editor" que lleva a `/editor` (o a `/login` si no hay sesión).
@@ -405,14 +406,22 @@ Contenido, de arriba a abajo:
 
 ## 9. Docs (`/docs/:slug`)
 
-- Layout de dos columnas: barra lateral izquierda con el índice (sticky) y contenido a la derecha con un ancho máximo de lectura de `max-w-3xl`. En móvil, el índice se convierte en un desplegable encima del contenido.
-- Contenido en archivos Markdown en `src/content/docs/`, renderizados con `react-markdown` + `remark-gfm`. Estilos de títulos, párrafos, listas, tablas y código definidos con los tokens del punto 4 (código en `font-mono`).
-- Las páginas se registran en `src/content/docs/index.js` como un array ordenado `{ slug, title, file }`. Ese array genera el índice.
+- **Cabecera y pie**: la navbar flotante de la landing (8.2) y el footer.
+- **Layout** (`pages/DocsPage.jsx`): tres columnas en `xl` (índice de 13rem, página con ancho de lectura de `42rem` y "En esta página" de 11rem), dos en `lg` (sin "En esta página") y una en móvil, donde el índice es un desplegable (`<details>`) encima de la página que muestra la página actual y se cierra al cambiar de página. Índice y "En esta página" son sticky.
+- **Índice** (`features/docs/DocsSidebar.jsx`): agrupado en "Empezar", "El editor" y "Colaborar" (`docsGroups`). Un único fondo `bg-ink/[0.06]` descansa bajo la página actual y se desliza bajo el enlace señalado con el ratón o el teclado (mismo muelle que la navbar); al salir vuelve a la página actual. Las páginas que no existen aún (`docsUpcoming`) salen sin enlace, atenuadas y con la marca "Pronto".
+- **Página**: el `# título` del Markdown se pinta grande (`font-display`, 2.5rem → 3.25rem) y el primer párrafo, si es un párrafo normal, como entradilla en gris (`.docs-lead`), al estilo de las cabeceras de sección de la landing. El resto va debajo de una línea fina (`.docs-body`). La separación la hace `features/docs/parse.js` (`splitDoc`).
+- **Teclas**: el código en línea que es una tecla o un atajo se pinta como tecla (`Ctrl+B`, `Cmd`, `Shift`, `Escape`, letras mayúsculas sueltas y los atajos de Markdown `#`, `##`, `###`, `/`, `-`, `*`, `1.`, `[ ]`, `[x]`, `>`, `---`). El resto (`/editor`, `x`) sigue siendo código. La regla está en `features/docs/DocsContent.jsx` (`keysOf`): no hace falta cambiar los `.md`.
+- **En esta página** (`features/docs/DocsToc.jsx`), como en uibrik.com/components: los `##` y `###` de la página sobre una línea fina (SVG) que pasa por el centro de cada enlace y se curva hacia dentro en los `###`. Un punto viaja por la línea (muelle) hasta el apartado que cruza la línea de lectura (140 px desde arriba), y el tramo ya leído se oscurece con un degradado de `line` a `ink` que termina en el punto. Los extremos de la línea se desvanecen. Cada apartado recibe un id a partir de su texto (`slugify`). Los enlaces usan el scroll suave de Lenis y respetan `scroll-margin-top`.
+- **Anterior / Siguiente** (`features/docs/DocsPager.jsx`): dos tarjetas `bg-surface` al final, en el orden de `docsPages`.
+- **Scroll**: al entrar en una página (PUSH) se empieza arriba o en el apartado del hash; antes se llama a `lenis.resize()` porque la página nueva puede tener otra altura.
+- Contenido en archivos Markdown en `src/content/docs/`, renderizados con `react-markdown` + `remark-gfm`. Estilos en `index.css` (`.docs`, `.docs-lead`, `.docs-body`) con los tokens del punto 4.
+- Las páginas se registran en `src/content/docs/index.js` como un array ordenado `{ slug, title, group, body }`; ese orden es el del índice y el de Anterior / Siguiente. Los textos de la interfaz de los docs están en `docsCopy`.
 - Un slug que no existe muestra la página 404.
 - Páginas:
   - FASE 1: `introduccion` (qué es noter) y `comandos-basicos` (las 4 instrucciones del Commander).
   - FASE 3, junto con el editor: `uso-basico` (pestañas, carpetas, autoguardado), `comandos-extendidos` (todos los comandos `/`, atajos Markdown y atajos de teclado), `menu-contextual`.
-  - Futuro: `mcp` (documentación para conectar un agente vía MCP). Mientras no exista, aparece en el índice como "MCP (próximamente)" sin enlace.
+  - Colaboración: `compartir`.
+  - Futuro: `mcp` (documentación para conectar un agente vía MCP). Mientras no exista, aparece en el índice como "MCP" con la marca "Pronto", sin enlace.
 - Regla: cada vez que se añade una funcionalidad al editor, se actualiza la página de docs correspondiente en la misma fase.
 
 ---

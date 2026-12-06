@@ -121,38 +121,93 @@ body {
   background: color-mix(in srgb, var(--color-accent) 18%, white);
 }
 
-.docs h1 {
-  font-family: var(--font-display);
-  font-size: 2.5rem;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+/* Páginas de docs (DocsPage.jsx). El título va con clases; aquí, la entradilla y el Markdown. */
+.docs-lead {
+  margin-top: 1.25rem;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  text-wrap: pretty;
+}
+
+.docs-body {
+  margin-top: 3rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: 0.5rem;
 }
 
 .docs h2 {
-  margin-top: 2.2rem;
+  margin-top: 3.25rem;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.625rem;
   letter-spacing: -0.02em;
+  line-height: 1.2;
+  scroll-margin-top: 7rem;
 }
 
-.docs p,
-.docs li {
-  margin-top: 0.85rem;
-  line-height: 1.7;
+.docs h3 {
+  margin-top: 2.25rem;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  scroll-margin-top: 7rem;
 }
 
-.docs ul {
-  margin-top: 0.5rem;
-  padding-left: 1.2rem;
+.docs-body > h2:first-child {
+  margin-top: 2.5rem;
+}
+
+.docs-body p,
+.docs-body li {
+  line-height: 1.75;
+  color: color-mix(in srgb, var(--color-ink) 78%, transparent);
+  text-wrap: pretty;
+}
+
+.docs-body p {
+  margin-top: 1rem;
+}
+
+.docs-body ul {
+  margin-top: 1rem;
+  padding-left: 1.25rem;
   list-style: disc;
 }
 
+.docs-body li {
+  margin-top: 0.55rem;
+  padding-left: 0.25rem;
+}
+
+.docs-body li::marker {
+  color: var(--color-muted);
+}
+
 .docs code {
-  border-radius: 8px;
-  background: var(--color-line);
-  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  background: var(--color-surface);
+  padding: 0.12rem 0.4rem;
   font-family: var(--font-mono);
-  font-size: 0.92em;
+  font-size: 0.85em;
+  color: var(--color-ink);
+}
+
+.docs-body strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.docs-body a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 150ms;
+}
+
+.docs-body a:hover {
+  text-decoration-color: currentColor;
 }
 
 @keyframes noter-pop {
