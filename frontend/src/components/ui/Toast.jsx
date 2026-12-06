@@ -29,7 +29,7 @@ export function ToastProvider({ children }) {
             key={toast.id}
             role="status"
             className={cn(
-              "rounded-lg border bg-bg px-4 py-3 font-display text-sm shadow-lg",
+              "rounded-lg border bg-bg px-4 py-3 font-sans text-sm shadow-lg",
               tones[toast.variant] ?? tones.default,
             )}
           >
