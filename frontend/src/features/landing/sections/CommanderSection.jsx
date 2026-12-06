@@ -182,7 +182,7 @@ export function CommanderSection() {
               })}
               <Link
                 to="/docs"
-                className="mt-4 inline-flex h-11 items-center self-start rounded-full border border-line bg-bg px-5 font-display transition-colors duration-150 hover:border-ink/30"
+                className="mt-4 inline-flex h-11 items-center self-start rounded-full border border-line bg-bg px-5 font-sans transition-colors duration-150 hover:border-ink/30"
               >
                 {commander.cta}
               </Link>

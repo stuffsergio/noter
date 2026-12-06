@@ -41,7 +41,7 @@ const SURFACE =
 const LINK = "relative z-10 block rounded-full px-3 py-2 text-[15px] text-ink/75 transition-colors duration-200 hover:text-ink";
 // Botones con una luz interior sutil, como los de todesktop.com.
 const BUTTON =
-  "inline-flex h-10 items-center gap-2 rounded-full px-4 font-display text-[15px] whitespace-nowrap transition-[opacity,background-color] duration-150";
+  "inline-flex h-10 items-center gap-2 rounded-full px-4 font-sans text-[15px] whitespace-nowrap transition-[opacity,background-color] duration-150";
 const SECONDARY = cn(
   BUTTON,
   "bg-bg text-ink shadow-[inset_0_0_0_1px_rgba(5,5,5,0.08),0_1px_2px_rgba(5,5,5,0.06)] hover:bg-surface",
