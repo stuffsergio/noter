@@ -486,34 +486,38 @@ Página de una columna (`max-w-2xl`) con tres bloques:
 
 - Ocupa toda la ventana (`h-dvh`), sin scroll de página; solo hace scroll el área del editor y la barra lateral.
 - Escritorio-first. En pantallas < 768 px la barra lateral se abre como panel superpuesto (drawer) con fondo semitransparente y se cierra al elegir un archivo.
+- **Aspecto (misma familia que la landing)**: en escritorio el fondo de la ventana es `bg-surface` y el documento es una hoja blanca redondeada (`rounded-lg`) con sombra suave, separada 8 px de los bordes; la barra superior y la lateral quedan sobre el gris, sin bordes. En móvil todo es blanco y sin hoja.
+- Las superficies compartidas viven en `components/ui/surface.js`: `FLOATING` (menús, avisos, barras del móvil: blanco translúcido con desenfoque y sombra en capas, como la navbar), `RAISED` (pestaña activa, documento activo del árbol), `SHEET` (la hoja) y `SLIDE` (muelle del fondo deslizante de los menús).
 
 ### 12.2 Parte superior (`TopBar` + `Tabs`)
 
-- Alto de 44 px, borde inferior `border-line`.
+- Alto de 48 px sobre el fondo gris, sin borde. A la izquierda, un bloque del mismo ancho que la barra lateral con el botón de mostrar/ocultar y el logo "noter" (enlace a `/`, 19 px como en la landing, con la misma ola de letras al pasar el ratón: `components/ui/WaveText.jsx`).
 - **Botón de mostrar/ocultar barra lateral** a la izquierda. Atajo: `Ctrl+\` (`Cmd+\` en macOS). El estado se guarda en `localStorage`.
 - **Pestañas** de documentos abiertos:
   - Cada pestaña muestra el título del documento y un botón `x` para cerrarla. El clic con el botón central del ratón también la cierra.
-  - La pestaña activa se distingue con fondo blanco y borde `border-line`; las inactivas tienen texto `text-muted`.
+  - Las pestañas se apoyan en el borde de arriba de la hoja, como en un navegador. La activa es blanca, con las esquinas de arriba redondeadas y dos curvas hacia fuera abajo, y se funde con la hoja. Las inactivas quedan sobre el gris con texto `text-ink/60` y un fondo suave al pasar el ratón. La `x` de las inactivas solo aparece al pasar el ratón o con el foco.
   - Si hay más pestañas de las que caben, la fila hace scroll horizontal.
   - Las pestañas se pueden reordenar arrastrándolas.
   - Clic derecho sobre una pestaña abre su menú contextual: "Renombrar", "Cerrar", "Cerrar las demás", "Cerrar las de la derecha".
   - "Renombrar" convierte el título de la pestaña en un input en línea. Enter o perder el foco guarda (cambia el título del documento en el backend); Escape cancela. Título de 1 a 100 caracteres; si queda vacío se mantiene el anterior.
-  - Al cerrar la pestaña activa se activa la de su derecha o, si no hay, la de su izquierda. Si no queda ninguna, se navega a `/editor` y se muestra un estado vacío: "Abre un documento de la barra lateral o crea uno nuevo" con el botón "Nuevo documento".
+  - Al cerrar la pestaña activa se activa la de su derecha o, si no hay, la de su izquierda. Si no queda ninguna, se navega a `/editor` y se muestra un estado vacío: "Ningún documento abierto." / "Elige uno o empieza otro." (en dos tonos), el botón "Nuevo documento" y dos atajos dibujados como teclas (`Keycap`): `Ctrl+\` para la barra lateral y `/` para los comandos.
   - Las pestañas abiertas y la activa se guardan en `localStorage` y se restauran al volver. Las que apunten a documentos que ya no existen se descartan.
   - La URL siempre refleja la pestaña activa (`/editor/:documentId`).
-- **Indicador de guardado** a la derecha: "Guardando..." con `Loader`, "Guardado" o "Error al guardar" (en rojo, con botón "Reintentar").
-- **Avatar** con la inicial del nombre del usuario; al pulsarlo abre un menú con "Ajustes" (`/settings`) y "Cerrar sesión".
+- **Indicador de guardado** a la derecha: "Guardando..." con `Loader`, "Guardado" con un check o "Error al guardar" (en rojo, con botón "Reintentar").
+- **Personas del documento**: avatares superpuestos de las demás personas (tú no sales, ya estás en el avatar de la cuenta); los conectados llevan un punto verde. El botón "Compartir" es el principal (color de acento).
+- Guardado, personas, Compartir y avatar forman un bloque a la derecha con 16 px entre cada uno, centrados en vertical con el botón (32 px de alto), y 20 px de margen hasta el borde derecho de la ventana.
+- **Avatar** (círculo `bg-ink`) con la inicial del nombre del usuario; al pulsarlo abre un menú flotante con el nombre y el @usuario, y debajo "Ajustes" (`/settings`) y "Cerrar sesión".
 
 ### 12.3 Parte lateral izquierda (`Sidebar` + `FileTree`)
 
-- Ancho de 260 px, borde derecho `border-line`. Se oculta y muestra con animación de ancho (300 ms).
+- Ancho de 260 px, sin borde, sobre el fondo gris (blanca en móvil). Se oculta y muestra con animación de ancho (300 ms). Cabecera "Archivos" en `text-muted`.
 - Cabecera con los botones "Nuevo documento" y "Nueva carpeta" (iconos con tooltip). Se crean en la raíz o, si hay una carpeta seleccionada, dentro de ella.
 - Árbol de carpetas y documentos:
   - Carpetas con flecha para expandir/contraer. El estado expandido se guarda en `localStorage`.
   - Orden: primero carpetas y después documentos, cada grupo por el campo `position` del backend.
   - Sangría de 12 px por nivel. Sin límite de anidamiento.
   - Clic en un documento: lo abre en una pestaña nueva o activa la pestaña si ya estaba abierta.
-  - El documento activo se resalta en el árbol.
+  - El documento activo se resalta en el árbol con una fila blanca levantada (`RAISED`); la carpeta seleccionada, con un gris suave.
   - Al crear un elemento, aparece directamente en modo renombrar con el nombre por defecto seleccionado ("Sin título" o "Nueva carpeta").
   - Arrastrar y soltar documentos y carpetas para moverlos entre carpetas o a la raíz. No se puede soltar una carpeta dentro de sí misma ni de sus descendientes.
   - Clic derecho sobre un elemento abre su menú contextual:
@@ -522,11 +526,13 @@ Página de una columna (`max-w-2xl`) con tres bloques:
     - Zona vacía del árbol: "Nuevo documento", "Nueva carpeta".
   - "Eliminar" pide confirmación en un modal. Para carpetas indica: "Se eliminará la carpeta y todo su contenido." Al eliminar, se cierran las pestañas de los documentos afectados.
 - Mientras carga el árbol: 6 filas de `Skeleton` de anchos variados.
-- Estado vacío: "Todavía no tienes documentos" y el botón "Crear el primero".
+- Estado vacío: "Aún no hay nada." / "Tu primera nota empieza aquí." (en dos tonos) y el botón "Crear el primero".
 
 ### 12.4 Centro principal (`DocumentEditor`)
 
-- Área centrada con un ancho máximo de lectura de `max-w-3xl` y padding generoso. Texto en `font-sans`, tamaño base 17 px, interlineado 1.7.
+- Área centrada con un ancho máximo de lectura de `max-w-[44rem]` y padding generoso. Texto en `font-sans`, tamaño base 17 px, interlineado 1.7. Barra de scroll fina (`.editor-scroll`).
+- Encima del contenido, el título del documento en grande (`DocumentTitle`, `font-display`), en escritorio y en móvil.
+- Menús (contextual, comandos `/`, cuenta), avisos y barras del móvil usan la superficie `FLOATING`. En los menús, el fondo del elemento señalado se desliza de uno a otro (`MenuHighlight`, sin animación con movimiento reducido). Los menús que se pintan fuera del editor (portal) llevan `data-lenis-prevent`: Lenis está parado en el editor y, sin esa marca, bloquea la rueda y no dejan hacer scroll. Los modales son tarjetas `rounded-[24px]` con el fondo oscurecido y algo desenfocado. En "Compartir", el campo es una píldora gris con el botón "Añadir" dentro y cada miembro lleva un círculo con su inicial.
 - Mientras carga el documento: skeleton de un título y 5 líneas de párrafo.
 - **Formatos soportados** (nada de imágenes en este alcance):
   - Párrafo
@@ -586,7 +592,7 @@ Las acciones del store llaman a los servicios del punto 7.2. Para crear, renombr
 - Cortar y Copiar usan `navigator.clipboard.writeText` con el texto seleccionado (y eliminan la selección al cortar). Pegar usa `navigator.clipboard.readText`; si el navegador deniega el permiso, se muestra el toast "Tu navegador no permite pegar desde aquí. Usa Ctrl+V."
 - Los items de estilo que ya están activos en la selección muestran un check.
 - Visual: `rounded-lg`, fondo blanco, borde `border-line`, sombra suave, items de 32 px de alto con `rounded-sm` al pasar el ratón, atajo alineado a la derecha en `font-mono` y `text-muted`.
-- Comportamiento: se cierra con Escape, con clic fuera, al hacer scroll o al elegir una opción. Si no cabe en pantalla, se reposiciona hacia arriba o hacia la izquierda. Se puede navegar con las flechas del teclado. Aparece con fade + escala de 0.96 a 1 en 150 ms.
+- Comportamiento: se cierra con Escape, con clic fuera, al hacer scroll fuera de él o al elegir una opción. Si no cabe en pantalla, se reposiciona hacia arriba o hacia la izquierda; si es más alto que la ventana, ocupa su alto (8 px de margen) y hace scroll por dentro. Se puede navegar con las flechas del teclado. Aparece con fade + escala de 0.96 a 1 en 150 ms.
 
 ---
 

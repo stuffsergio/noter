@@ -4,6 +4,7 @@ import { FileIcon, FilePlusIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { FLOATING } from "@/components/ui/surface";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
 import { FileTree } from "./FileTree";
@@ -18,7 +19,7 @@ function IconButton({ label, onClick, children }) {
       type="button"
       aria-label={label}
       title={label}
-      className="grid size-8 place-items-center rounded-sm text-ink hover:bg-line/70"
+      className="grid size-8 place-items-center rounded-full text-ink/70 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-ink"
       onClick={onClick}
     >
       {children}
@@ -63,18 +64,18 @@ export function Sidebar({ mobile, open }) {
       aria-hidden={!open ? true : undefined}
       aria-label={mobile ? "Explorador de archivos" : undefined}
       className={cn(
-        "editor-motion flex shrink-0 flex-col bg-bg",
+        "editor-motion flex shrink-0 flex-col bg-bg md:bg-transparent",
         mobile
           ? "fixed inset-0 z-50 w-full"
           : cn(
-              "relative z-40 h-full overflow-hidden border-r border-line transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              open ? "w-[260px]" : "w-0 border-transparent",
+              "relative z-40 h-full overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              open ? "w-[260px]" : "w-0",
             ),
       )}
     >
       <div className={cn("flex h-full min-h-0 flex-col", mobile ? "w-full" : "w-[260px]")}>
-        <div className="hidden h-11 shrink-0 items-center justify-between border-b border-line px-2 md:flex">
-          <p className="px-1 font-display text-sm">Archivos</p>
+        <div className="hidden h-11 shrink-0 items-center justify-between pr-2 pl-5 md:flex">
+          <p className="text-[13px] text-muted">Archivos</p>
           <div className="flex items-center">
             <IconButton label="Nuevo documento" onClick={() => ui.createItem("document")}>
               <FileIcon className="size-4" />
@@ -110,8 +111,11 @@ export function Sidebar({ mobile, open }) {
                 ])
               }
             >
-              <p className="text-sm text-ink">Todavía no tienes documentos</p>
-              <Button className="mt-3 hidden md:inline-flex" size="sm" onClick={() => ui.createItem("document", null)}>
+              <p className="font-display text-[17px] leading-snug text-ink">
+                Aún no hay nada.
+                <span className="block text-ink/40">Tu primera nota empieza aquí.</span>
+              </p>
+              <Button className="mt-4 hidden md:inline-flex" size="sm" onClick={() => ui.createItem("document", null)}>
                 Crear el primero
               </Button>
             </div>
@@ -123,7 +127,7 @@ export function Sidebar({ mobile, open }) {
             <button
               type="button"
               aria-label="Nuevo documento"
-              className="grid size-11 place-items-center rounded-sm text-ink hover:bg-line/70"
+              className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06]"
               onClick={() => ui.createItem("document")}
             >
               <FilePlusIcon className="size-5" />
@@ -131,7 +135,7 @@ export function Sidebar({ mobile, open }) {
             <button
               type="button"
               aria-label="Nueva carpeta"
-              className="grid size-11 place-items-center rounded-sm text-ink hover:bg-line/70"
+              className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06]"
               onClick={() => ui.createItem("folder")}
             >
               <FolderPlusIcon className="size-5" />
@@ -151,7 +155,7 @@ export function Sidebar({ mobile, open }) {
                 aria-label="Cuenta"
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                className="grid size-11 place-items-center rounded-sm text-ink hover:bg-line/70"
+                className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06]"
                 onClick={() => setMenuOpen((value) => !value)}
               >
                 <SettingsIcon className="size-5" />
@@ -160,12 +164,12 @@ export function Sidebar({ mobile, open }) {
                 <div
                   role="menu"
                   aria-label="Cuenta"
-                  className="absolute right-0 bottom-12 z-30 w-44 rounded-lg border border-line bg-bg p-1 shadow-lg"
+                  className={cn("absolute right-0 bottom-12 z-30 w-44 rounded-[14px] p-1.5", FLOATING)}
                 >
                   <Link
                     to="/settings"
                     role="menuitem"
-                    className="flex min-h-11 items-center rounded-sm px-3 text-sm hover:bg-line/70"
+                    className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-ink/[0.06]"
                     onClick={() => setMenuOpen(false)}
                   >
                     Ajustes
@@ -173,7 +177,7 @@ export function Sidebar({ mobile, open }) {
                   <button
                     type="button"
                     role="menuitem"
-                    className="flex min-h-11 w-full items-center rounded-sm px-3 text-left text-sm hover:bg-line/70"
+                    className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm hover:bg-ink/[0.06]"
                     onClick={async () => {
                       setMenuOpen(false);
                       await logout();

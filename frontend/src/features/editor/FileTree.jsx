@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronIcon, FileIcon, FolderIcon } from "@/components/icons/Icons";
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
 import { Input } from "@/components/ui/Input";
+import { RAISED } from "@/components/ui/surface";
 import { cn } from "@/lib/cn";
 import { clearDragSession, getDragSession, setDragSession } from "./drag";
 import { useEditorStore } from "./store";
@@ -49,10 +50,12 @@ function InlineRename({ value, label, onCommit, onCancel }) {
   );
 }
 
+// Fila del árbol. El documento abierto es una pastilla blanca "levantada" sobre el fondo gris, como la
+// pestaña activa; la carpeta seleccionada lleva un fondo suave, y el resto solo lo muestra al pasar el ratón.
 function rowClass(active, selected, hintKey, id) {
   return cn(
-    "flex h-11 w-full items-center gap-1 rounded-sm pr-2 text-left text-sm md:h-8",
-    active || selected ? "bg-line text-ink" : "text-ink hover:bg-line/60",
+    "flex h-11 w-full items-center gap-1.5 rounded-md pr-2 text-left text-sm transition-[background-color,color,box-shadow] duration-150 md:h-8 md:text-[14px]",
+    active ? cn(RAISED, "text-ink") : selected ? "bg-ink/[0.06] text-ink" : "text-ink/75 hover:bg-ink/[0.04] hover:text-ink",
     hintKey === `${id}:inside` && "bg-accent/10",
     hintKey === `${id}:before` && "shadow-[inset_0_2px_0_0_var(--color-accent)]",
     hintKey === `${id}:after` && "shadow-[inset_0_-2px_0_0_var(--color-accent)]",
@@ -221,7 +224,7 @@ export function FileTree() {
                 <button
                   type="button"
                   aria-label={openFolder ? "Contraer carpeta" : "Expandir carpeta"}
-                  className="grid size-6 shrink-0 place-items-center rounded-sm text-muted"
+                  className="grid size-6 shrink-0 place-items-center rounded-full text-muted transition-colors duration-150 hover:text-ink"
                   onClick={() => useEditorStore.getState().toggleFolder(folder.id)}
                 >
                   <ChevronIcon className={cn("size-3.5 transition-transform duration-150", openFolder && "rotate-90")} />
@@ -313,7 +316,7 @@ export function FileTree() {
     <div
       role="tree"
       aria-label="Documentos"
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto py-1"
+      className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pt-4 pb-1 md:py-1"
       onContextMenu={(event) => {
         if (event.target instanceof Element && event.target.closest("[data-tree-item]")) return;
         open(event, [
@@ -332,8 +335,8 @@ export function FileTree() {
     >
       {renderLevel(null, 0)}
       {sharedDocuments.length ? (
-        <div role="group" aria-label="Compartidos contigo" className="mt-2">
-          <p className="px-2 pt-2 pb-1 text-xs text-muted">Compartidos contigo</p>
+        <div role="group" aria-label="Compartidos contigo" className="mt-4 flex flex-col gap-px">
+          <p className="px-3 pt-2 pb-1.5 text-[13px] text-muted">Compartidos contigo</p>
           {sharedDocuments.map((document) => {
             const active = document.id === activeTabId;
             return (

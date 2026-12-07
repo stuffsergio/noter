@@ -21,6 +21,7 @@ import {
   UnderlineIcon,
   UndoIcon,
 } from "@/components/icons/Icons";
+import { FLOATING } from "@/components/ui/surface";
 import { cn } from "@/lib/cn";
 import { useEditorStore } from "./store";
 import { useEditorUi } from "./useEditorUi";
@@ -28,8 +29,8 @@ import { useEditorUi } from "./useEditorUi";
 const KEYBOARD_THRESHOLD = 80;
 const SCROLLER_PADDING = "7rem";
 
-const barClass =
-  "fixed left-1/2 z-30 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center rounded-full border border-line bg-bg/95 p-1 shadow-[0_10px_28px_-12px_rgba(5,5,5,0.24)] backdrop-blur";
+// Barras flotantes con la superficie de la navbar de la landing.
+const barClass = `fixed left-1/2 z-30 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center rounded-full p-1 ${FLOATING}`;
 
 const formatActions = [
   {
@@ -247,7 +248,7 @@ function FormatButton({ label, pressed, disabled, dismiss, onPress, children }) 
       disabled={disabled}
       className={cn(
         "grid size-11 shrink-0 touch-pan-x place-items-center rounded-full text-ink disabled:opacity-50",
-        pressed && "bg-line",
+        pressed && "bg-ink/[0.08]",
       )}
       onPointerDown={(event) => {
         if (dismiss) {
@@ -384,7 +385,7 @@ function NavBar({ documentId }) {
         <div
           role="menu"
           aria-label="Notas abiertas"
-          className="absolute bottom-[calc(100%+0.5rem)] left-1/2 max-h-64 w-[min(16rem,calc(100vw-2rem))] -translate-x-1/2 overflow-y-auto rounded-lg border border-line bg-bg p-1 shadow-lg"
+          className={cn("absolute bottom-[calc(100%+0.5rem)] left-1/2 max-h-64 w-[min(16rem,calc(100vw-2rem))] -translate-x-1/2 overflow-y-auto rounded-[18px] p-1.5", FLOATING)}
         >
           {openTabs.map((tabId) => {
             const title = documentTitle(documents, tabId);
@@ -394,8 +395,8 @@ function NavBar({ documentId }) {
                 type="button"
                 role="menuitem"
                 className={cn(
-                  "block w-full truncate rounded-md px-3 py-2 text-left text-sm text-ink",
-                  tabId === documentId && "bg-line",
+                  "block w-full truncate rounded-md px-3 py-2.5 text-left text-sm text-ink",
+                  tabId === documentId && "bg-ink/[0.06]",
                 )}
                 onClick={() => {
                   setMenuOpen(false);
@@ -433,7 +434,7 @@ function NavBar({ documentId }) {
         onClick={() => setMenuOpen((open) => !open)}
         className={cn(
           "grid h-11 min-w-11 shrink-0 place-items-center rounded-full px-3 font-mono text-sm text-ink",
-          menuOpen && "bg-line",
+          menuOpen && "bg-ink/[0.08]",
         )}
       >
         {position ?? "–"}
@@ -442,9 +443,14 @@ function NavBar({ documentId }) {
   );
 }
 
-export function MobileDocumentTitle({ id }) {
+// Título del documento encima del texto, en grande y con la fuente de la landing (móvil y escritorio).
+export function DocumentTitle({ id }) {
   const title = useEditorStore((state) => documentTitle(state.tree.documents, id));
-  return <h1 className="mb-6 font-display text-3xl tracking-tight break-words text-ink">{title}</h1>;
+  return (
+    <h1 className="mb-6 font-display text-3xl leading-[1.1] tracking-[-0.03em] break-words text-balance text-ink md:mb-10 md:text-[2.75rem]">
+      {title}
+    </h1>
+  );
 }
 
 export function MobileEditorBars({ editor, documentId, scrollerRef, onOpenLink }) {

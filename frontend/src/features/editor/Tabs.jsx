@@ -8,6 +8,11 @@ import { clearDragSession, getDragSession, setDragSession } from "./drag";
 import { useEditorStore } from "./store";
 import { useEditorUi } from "./useEditorUi";
 
+// Borde de la pestaña activa: el mismo hilo que rodea la hoja, solo arriba y a los lados (abajo continúa la hoja).
+const TAB_EDGE = "shadow-[0_-1px_0_rgba(5,5,5,0.04),-1px_0_0_rgba(5,5,5,0.04),1px_0_0_rgba(5,5,5,0.04)]";
+// Curva que une la pestaña activa con el borde de la hoja, a cada lado.
+const FILLET = "pointer-events-none absolute bottom-0 size-3";
+
 function unsaved(status) {
   return status === "dirty" || status === "saving" || status === "error";
 }
@@ -41,7 +46,9 @@ export function Tabs() {
   }
 
   return (
-    <div role="tablist" aria-label="Documentos abiertos" className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex">
+    // Las pestañas se apoyan en el borde de arriba de la hoja. El margen de la izquierda deja sitio a la
+    // esquina redondeada de la hoja y a las curvas de la pestaña activa.
+    <div role="tablist" aria-label="Documentos abiertos" className="hidden min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto pr-2 pl-5 md:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {openTabs.map((id, index) => {
         const document = documents.find((item) => item.id === id);
         const title = document?.title || "Sin título";
@@ -100,18 +107,28 @@ export function Tabs() {
               const fromId = dragged?.kind === "tab" ? dragged.id : null;
               if (fromId) useEditorStore.getState().reorderTabs(fromId, id);
             }}
+            // La activa es blanca y se une a la hoja: esquinas redondeadas arriba y dos curvas hacia fuera abajo.
+            // Las demás quedan sobre el gris y, al pasar el ratón, muestran un fondo suave que no toca la hoja.
             className={cn(
-              "group flex h-8 max-w-52 shrink-0 items-center gap-1 rounded-md border px-2",
-              active ? "border-line bg-bg text-ink" : "border-transparent text-muted",
+              "group relative flex h-9 max-w-52 shrink-0 items-center gap-1 pr-2 pb-0.5 pl-3.5 transition-colors duration-150",
+              active
+                ? cn(TAB_EDGE, "z-10 rounded-t-[12px] bg-bg text-ink")
+                : "isolate text-ink/60 before:absolute before:inset-x-0 before:top-1 before:bottom-1.5 before:-z-10 before:rounded-[10px] before:transition-colors before:duration-150 hover:text-ink hover:before:bg-ink/[0.05]",
             )}
           >
+            {active ? (
+              <>
+                <span aria-hidden="true" className={cn(FILLET, "-left-3 [background:radial-gradient(circle_at_0_0,transparent_12px,var(--color-bg)_12.5px)]")} />
+                <span aria-hidden="true" className={cn(FILLET, "-right-3 [background:radial-gradient(circle_at_100%_0,transparent_12px,var(--color-bg)_12.5px)]")} />
+              </>
+            ) : null}
             {renamingId === id ? (
               <Input
                 aria-label="Título del documento"
                 defaultValue={title}
                 maxLength={100}
                 autoFocus
-                className="h-7 w-36 rounded-sm px-2"
+                className="h-6 w-36 rounded-full px-2 text-sm"
                 onFocus={(event) => event.target.select()}
                 onMouseDown={(event) => event.stopPropagation()}
                 onKeyDown={(event) => {
@@ -148,7 +165,10 @@ export function Tabs() {
             <button
               type="button"
               aria-label={`Cerrar ${title}`}
-              className="grid size-5 shrink-0 place-items-center rounded-sm hover:bg-line"
+              className={cn(
+                "grid size-5 shrink-0 place-items-center rounded-full transition-[opacity,background-color] duration-150 hover:bg-ink/[0.08]",
+                !active && !pending && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+              )}
               onMouseDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation();

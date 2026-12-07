@@ -1,12 +1,14 @@
 import { useCallback, useState } from "react";
 import { randomId } from "@/lib/id";
 import { cn } from "@/lib/cn";
+import { FLOATING } from "./surface";
 import { ToastContext } from "./toast-context";
 
+// Aviso flotante con la superficie de la navbar; el tono lo marca un punto de color.
 const tones = {
-  default: "border-line text-ink",
-  success: "border-success/30 text-success",
-  error: "border-danger/30 text-danger",
+  default: "bg-ink/30",
+  success: "bg-success",
+  error: "bg-danger",
 };
 
 export function ToastProvider({ children }) {
@@ -28,12 +30,10 @@ export function ToastProvider({ children }) {
           <div
             key={toast.id}
             role="status"
-            className={cn(
-              "rounded-lg border bg-bg px-4 py-3 font-sans text-sm shadow-lg",
-              tones[toast.variant] ?? tones.default,
-            )}
+            className={cn("noter-pop flex items-start gap-3 rounded-[16px] px-4 py-3 font-sans text-sm text-ink", FLOATING)}
           >
-            {toast.message}
+            <span aria-hidden="true" className={cn("mt-1.5 size-2 shrink-0 rounded-full", tones[toast.variant] ?? tones.default)} />
+            <span className="min-w-0 flex-1 leading-relaxed">{toast.message}</span>
           </div>
         ))}
       </div>

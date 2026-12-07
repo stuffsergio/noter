@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { FLOATING } from "@/components/ui/surface";
+import { cn } from "@/lib/cn";
 import { ContextMenuItem } from "./ContextMenuItem";
 
 function actionableIndexes(items) {
@@ -16,12 +18,17 @@ export function ContextMenu({ x, y, items, onClose }) {
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const rect = node.getBoundingClientRect();
+    // offsetWidth/scrollHeight dan el tamaño real: getBoundingClientRect lo daría encogido por la animación
+    // de entrada (scale 0.96) y el menú podría salirse por abajo creyendo que cabe. Si no cabe, sube; si
+    // es más alto que la ventana, se queda arriba con el alto de la ventana y hace scroll.
+    const width = node.offsetWidth;
+    const maxHeight = window.innerHeight - 16;
+    const height = Math.min(node.scrollHeight, maxHeight);
     let left = x;
     let top = y;
-    if (left + rect.width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - rect.width - 8);
-    if (top + rect.height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - rect.height - 8);
-    setPosition({ left, top });
+    if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+    if (top + height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - height - 8);
+    setPosition({ left, top, maxHeight });
   }, [x, y, items]);
 
   useEffect(() => {
@@ -74,8 +81,11 @@ export function ContextMenu({ x, y, items, onClose }) {
       ref={ref}
       role="menu"
       aria-label="Menú"
-      className="noter-pop editor-motion fixed z-[80] w-64 rounded-lg border border-line bg-bg p-1 shadow-lg"
-      style={{ left: position.left, top: position.top, transformOrigin: "top left" }}
+      // Lenis está parado en el editor y bloquea la rueda en todo lo que no lleve esta marca; el menú va
+      // fuera del editor (portal), así que la necesita para poder hacer scroll.
+      data-lenis-prevent
+      className={cn("noter-pop editor-motion editor-scroll fixed z-[80] max-h-[calc(100dvh-1rem)] w-64 overflow-y-auto rounded-[14px] p-1.5", FLOATING)}
+      style={{ left: position.left, top: position.top, maxHeight: position.maxHeight, transformOrigin: "top left" }}
     >
       {items.map((item, index) => (
         <ContextMenuItem

@@ -54,16 +54,16 @@ export function Modal({
       }}
       onClose={onClose}
       className={cn(
-        "m-auto w-[min(100%-2rem,28rem)] rounded-lg border border-line bg-bg p-0 text-ink",
-        animated ? "modal-pop" : "backdrop:bg-ink/30",
+        "m-auto w-[min(100%-2rem,28rem)] rounded-[24px] bg-bg p-0 text-ink shadow-[0_0_0_1px_rgba(5,5,5,0.04),0_8px_24px_-8px_rgba(5,5,5,0.12),0_32px_80px_-24px_rgba(5,5,5,0.25)]",
+        animated ? "modal-pop" : "backdrop:bg-ink/25 backdrop:backdrop-blur-[2px]",
       )}
     >
-      <div className="p-6">
-        <h2 id={titleId} className="font-display text-xl">
+      <div className="p-7">
+        <h2 id={titleId} className="font-sans text-[1.375rem] leading-tight tracking-[-0.02em]">
           {title}
         </h2>
-        <div className="mt-3 text-[15px] leading-relaxed">{children}</div>
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-3 text-[15px] leading-relaxed text-ink/75">{children}</div>
+        <div className="mt-7 flex justify-end gap-2">
           {actions ?? (
             <Button variant="secondary" size="sm" onClick={onClose}>
               {closeLabel}

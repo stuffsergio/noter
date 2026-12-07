@@ -297,7 +297,7 @@ export function EditorMock({ className, progress, skipIntro = false }) {
               />
             )}
           </AnimatePresence>
-          <span className="relative grid size-7 place-items-center rounded-full bg-accent font-display text-[12px] text-white ring-2 ring-bg">
+          <span className="relative grid size-7 place-items-center rounded-full bg-accent font-sans text-[12px] text-white ring-2 ring-bg">
             {demo.user}
           </span>
         </span>

@@ -143,8 +143,12 @@ export function HeroSection() {
 
           <div className="@container mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-5 pt-28 text-center sm:pt-32">
             <motion.div style={{ y: heroY, scale: lead, opacity: heroFade }} className="flex w-full origin-top flex-col items-center">
-              <h1 className="max-w-full font-display text-[clamp(1.05rem,8.4cqi,4.75rem)] leading-none tracking-[-0.035em] whitespace-nowrap text-ink">
-                {hero.title}
+              <h1 className="max-w-full font-display text-[clamp(2.25rem,9.5cqi,4.75rem)] leading-[1.02] tracking-[-0.035em] whitespace-nowrap text-ink">
+                {hero.title.map((line) => (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ))}
               </h1>
               <p className="mt-4 max-w-md text-[17px] leading-relaxed text-ink/70">{hero.copy}</p>
               <WaitlistForm />

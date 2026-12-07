@@ -16,12 +16,12 @@ function Credits() {
               href={person.url}
               target="_blank"
               rel="noreferrer"
-              className="font-display text-bg transition-opacity duration-150 hover:opacity-70"
+              className="font-sans text-bg transition-opacity duration-150 hover:opacity-70"
             >
               {person.name}
             </a>
           ) : (
-            <span className="font-display text-bg">{person.name}</span>
+            <span className="font-sans text-bg">{person.name}</span>
           )}
         </Fragment>
       ))}

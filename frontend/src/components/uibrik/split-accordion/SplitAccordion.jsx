@@ -101,7 +101,7 @@ export function SplitAccordion({
                 onKeyDown={(e) => onKeyDown(e, i)}
                 style={{ borderRadius: inner }}
                 className={cn(
-                  "group flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-3 pr-2 pl-4 text-left font-display text-[17px] tracking-tight text-ink outline-none",
+                  "group flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-3 pr-2 pl-4 text-left font-sans text-[17px] tracking-tight text-ink outline-none",
                   "transition-colors duration-150 hover:bg-black/[0.035]",
                   "focus-visible:ring-2 focus-visible:ring-accent/40",
                 )}
