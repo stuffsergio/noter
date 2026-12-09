@@ -123,6 +123,10 @@ export function EditorUiProvider({ children }) {
       >
         {pendingDelete?.type === "folder" ? (
           <p>Se eliminará la carpeta y todo su contenido.</p>
+        ) : pendingDelete?.shared ? (
+          <p>
+            Dejarás de ver «{pendingDelete?.title || "Sin título"}». Quien lo creó conserva el documento.
+          </p>
         ) : (
           <p>Se eliminará «{pendingDelete?.title || "Sin título"}». Esta acción no se puede deshacer.</p>
         )}

@@ -6,6 +6,7 @@ import {
   deleteDocument as deleteDocumentRequest,
   deleteFolder as deleteFolderRequest,
   getTree,
+  removeMember,
   updateDocument,
   updateFolder,
 } from "@/services";
@@ -49,6 +50,7 @@ export const useEditorStore = create((set, get) => ({
   activeTabId: null,
   saveStatus: {},
   presence: {},
+  hiddenIds: [],
 
   reportError(message) {
     reportError({ message, variant: "error" });
@@ -68,6 +70,7 @@ export const useEditorStore = create((set, get) => ({
       activeTabId: stored.activeTabId,
       saveStatus: {},
       presence: {},
+      hiddenIds: stored.hiddenIds ?? [],
     });
   },
 
@@ -428,9 +431,21 @@ export const useEditorStore = create((set, get) => ({
     }
   },
 
+  hideDocument(id) {
+    if (!id || id.startsWith("tmp:") || get().hiddenIds.includes(id)) return;
+    set({ hiddenIds: [...get().hiddenIds, id] });
+    get().removeTab(id);
+    persist();
+  },
+
+  unhideDocument(id) {
+    if (!get().hiddenIds.includes(id)) return;
+    set({ hiddenIds: get().hiddenIds.filter((item) => item !== id) });
+    persist();
+  },
+
   async deleteDocument(id) {
     const existing = get().tree.documents.find((document) => document.id === id);
-    if (existing?.role === "editor") return false;
     let realId = id;
     if (id.startsWith("tmp:")) {
       const created = await creates.get(id);
@@ -446,8 +461,15 @@ export const useEditorStore = create((set, get) => ({
     };
     patchDocuments(get().tree.documents.filter((document) => document.id !== realId));
     get().removeTab(realId);
+    set({ hiddenIds: get().hiddenIds.filter((item) => item !== realId) });
     try {
-      await deleteDocumentRequest(realId);
+      if (existing?.role === "editor") {
+        if (!currentUserId) throw new Error("No hay sesión.");
+        await removeMember(realId, currentUserId);
+      } else {
+        await deleteDocumentRequest(realId);
+      }
+      persist();
       return true;
     } catch (error) {
       patchDocuments(snapshot.documents);

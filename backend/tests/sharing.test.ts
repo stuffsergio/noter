@@ -167,9 +167,13 @@ describe("compartir documentos", () => {
     const invite = await luis.api.post(`/api/documents/${id}/members`).send({ username: "pepe" });
     expect(invite.status).toBe(403);
     expect(invite.body.error.code).toBe("FORBIDDEN");
+    const kickMaria = await luis.api.delete(`/api/documents/${id}/members/${maria.user.id}`);
+    expect(kickMaria.status).toBe(403);
     const quitSelf = await luis.api.delete(`/api/documents/${id}/members/${luis.user.id}`);
-    expect(quitSelf.status).toBe(403);
-    expect((await luis.api.get(`/api/documents/${id}`)).status).toBe(200);
+    expect(quitSelf.status).toBe(204);
+    expect((await luis.api.get(`/api/documents/${id}`)).status).toBe(404);
+    const luisAfterLeave = await luis.api.get("/api/tree");
+    expect(luisAfterLeave.body.documents.map((item: { id: string }) => item.id)).not.toContain(id);
 
     expect((await pepe.api.get(`/api/documents/${id}`)).status).toBe(404);
     expect((await pepe.api.patch(`/api/documents/${id}`).send({ title: "Robado" })).status).toBe(404);
@@ -183,10 +187,7 @@ describe("compartir documentos", () => {
     expect(pepeTree.body.folders.map((item: { id: string }) => item.id)).not.toContain(folderId);
 
     const dropLuis = await ana.api.delete(`/api/documents/${id}/members/${luis.user.id}`);
-    expect(dropLuis.status).toBe(204);
-    expect((await luis.api.get(`/api/documents/${id}`)).status).toBe(404);
-    const luisAfter = await luis.api.get("/api/tree");
-    expect(luisAfter.body.documents.map((item: { id: string }) => item.id)).not.toContain(id);
+    expect(dropLuis.status).toBe(404);
     expect((await maria.api.get(`/api/documents/${id}`)).status).toBe(200);
 
     const dropMissing = await ana.api.delete(`/api/documents/${id}/members/${randomUUID()}`);

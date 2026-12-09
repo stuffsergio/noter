@@ -18,6 +18,7 @@ export function loadEditorState(userId) {
     expandedFolderIds: readList(`${PREFIX}:${userId}:expanded`),
     openTabs: readList(`${PREFIX}:${userId}:tabs`),
     activeTabId: active && !active.startsWith("tmp:") ? active : null,
+    hiddenIds: readList(`${PREFIX}:${userId}:hidden`),
   };
 }
 
@@ -28,4 +29,8 @@ export function persistEditorState(userId, state) {
   localStorage.setItem(`${PREFIX}:${userId}:expanded`, JSON.stringify(state.expandedFolderIds));
   localStorage.setItem(`${PREFIX}:${userId}:tabs`, JSON.stringify(tabs));
   localStorage.setItem(`${PREFIX}:${userId}:active`, active);
+  localStorage.setItem(
+    `${PREFIX}:${userId}:hidden`,
+    JSON.stringify((state.hiddenIds ?? []).filter((id) => id && !id.startsWith("tmp:"))),
+  );
 }

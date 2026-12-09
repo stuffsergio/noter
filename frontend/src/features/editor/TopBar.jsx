@@ -186,7 +186,7 @@ export function TopBar() {
   const sidebarLabel = sidebarOpen ? "Ocultar la barra lateral" : "Mostrar la barra lateral";
   const label = saveLabel(status);
   const connected = new Set(presenceIds ?? []);
-  const canRename = Boolean(activeDocument && activeDocument.role !== "editor");
+  const canRename = Boolean(activeDocument);
 
   useEffect(() => {
     if (!menuOpen && !moreOpen) return undefined;
@@ -213,7 +213,7 @@ export function TopBar() {
   }
 
   function renameDocument() {
-    if (!activeDocument || activeDocument.role === "editor") return;
+    if (!activeDocument) return;
     setMoreOpen(false);
     revealDocument(activeDocument.id);
     ui.setRename({ type: "document", id: activeDocument.id });
