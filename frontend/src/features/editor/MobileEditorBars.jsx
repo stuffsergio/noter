@@ -443,16 +443,6 @@ function NavBar({ documentId }) {
   );
 }
 
-// Título del documento encima del texto, en grande y con la fuente de la landing (móvil y escritorio).
-export function DocumentTitle({ id }) {
-  const title = useEditorStore((state) => documentTitle(state.tree.documents, id));
-  return (
-    <h1 className="mb-6 font-display text-3xl leading-[1.1] tracking-[-0.03em] break-words text-balance text-ink md:mb-10 md:text-[2.75rem]">
-      {title}
-    </h1>
-  );
-}
-
 export function MobileEditorBars({ editor, documentId, scrollerRef, onOpenLink }) {
   const keyboard = useEditorKeyboard(editor);
   useScrollerInset(scrollerRef, keyboard.inset);

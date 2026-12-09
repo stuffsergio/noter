@@ -278,7 +278,10 @@ export async function documentRoutes(app: FastifyInstance) {
       const removed = await prisma.$transaction(async (tx) => {
         const access = await loadDocumentAccess(tx, id, user.id);
         if (!access) throw new AppError(404, "NOT_FOUND", missingDocument);
-        if (access.role !== "owner") throw new AppError(403, "FORBIDDEN", cannotRemoveMember);
+        const leaving = memberUserId === user.id && access.role === "editor";
+        if (!leaving && access.role !== "owner") {
+          throw new AppError(403, "FORBIDDEN", cannotRemoveMember);
+        }
         if (memberUserId === access.document.userId) {
           throw new AppError(400, "VALIDATION_ERROR", cannotRemoveOwner);
         }

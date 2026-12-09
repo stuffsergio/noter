@@ -215,7 +215,10 @@ export async function removeMember(documentId, userId) {
   const db = readDb();
   const user = requireUser(db);
   const access = requireAccess(db, user, documentId);
-  if (access.role !== "owner") fail(403, "FORBIDDEN", "Solo quien lo creó puede compartir.");
+  const leaving = userId === user.id && access.role === "editor";
+  if (!leaving && access.role !== "owner") {
+    fail(403, "FORBIDDEN", "Solo quien lo creó puede compartir.");
+  }
   if (userId === access.document.userId) {
     fail(400, "VALIDATION_ERROR", "No puedes quitar a quien creó el documento.");
   }

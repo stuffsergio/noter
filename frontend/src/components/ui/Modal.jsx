@@ -63,7 +63,7 @@ export function Modal({
           {title}
         </h2>
         <div className="mt-3 text-[15px] leading-relaxed text-ink/75">{children}</div>
-        <div className="mt-7 flex justify-end gap-2">
+        <div className="mt-7 flex flex-wrap justify-end gap-2">
           {actions ?? (
             <Button variant="secondary" size="sm" onClick={onClose}>
               {closeLabel}

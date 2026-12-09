@@ -26,7 +26,7 @@ import {
 } from "./editor-bridge";
 import { createExtensions } from "./extensions";
 import { modShortcut } from "./platform";
-import { DocumentTitle, MobileEditorBars } from "./MobileEditorBars";
+import { MobileEditorBars } from "./MobileEditorBars";
 import { SlashCommandMenu } from "./SlashCommandMenu";
 import { useEditorStore } from "./store";
 
@@ -331,7 +331,7 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
         inert={!active}
         aria-hidden={active ? undefined : true}
         className={cn(
-          "editor-scroll absolute inset-0 overflow-y-auto px-5 pt-6 pb-28 md:px-12 md:pt-20 md:pb-32",
+          "editor-scroll absolute inset-0 overflow-y-auto px-5 pt-6 pb-28 md:px-12 md:pt-10 md:pb-32",
           active ? "z-10" : "pointer-events-none invisible",
         )}
         onScroll={(event) => {
@@ -342,7 +342,6 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
       >
         <div className="mx-auto min-h-full max-w-[44rem]">
           <PeerNames peers={peers} />
-          <DocumentTitle id={id} />
           <EditorContent editor={editor} />
         </div>
       </div>

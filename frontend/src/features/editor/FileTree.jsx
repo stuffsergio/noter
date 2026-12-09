@@ -77,8 +77,13 @@ export function FileTree() {
   const { open } = useContextMenu();
   const ui = useEditorUi();
   const [hint, setHint] = useState(null);
-  const ownedTree = ownedTreeOf(tree);
-  const sharedDocuments = tree.documents
+  const hiddenIds = useEditorStore((state) => state.hiddenIds);
+  const visibleDocuments = tree.documents.filter((document) => !hiddenIds.includes(document.id));
+  const ownedTree = ownedTreeOf({
+    folders: tree.folders,
+    documents: visibleDocuments,
+  });
+  const sharedDocuments = visibleDocuments
     .filter((document) => document.role === "editor")
     .slice()
     .sort((a, b) => (a.title || "").localeCompare(b.title || "", "es") || a.id.localeCompare(b.id));
@@ -146,19 +151,26 @@ export function FileTree() {
   }
 
   function documentMenu(event, document) {
+    const shared = document.role === "editor";
     open(event, [
       { label: "Abrir", onSelect: () => ui.openDocument(document.id) },
       { label: "Renombrar", onSelect: () => ui.setRename({ type: "document", id: document.id }) },
       {
+        label: "Ocultar",
+        onSelect: () => useEditorStore.getState().hideDocument(document.id),
+      },
+      {
         label: "Eliminar",
         danger: true,
-        onSelect: () => ui.askDelete({ type: "document", id: document.id, title: document.title }),
+        onSelect: () =>
+          ui.askDelete({
+            type: "document",
+            id: document.id,
+            title: document.title,
+            shared,
+          }),
       },
     ]);
-  }
-
-  function sharedMenu(event, document) {
-    open(event, [{ label: "Abrir", onSelect: () => ui.openDocument(document.id) }]);
   }
 
   function folderMenu(event, folder) {
@@ -347,16 +359,25 @@ export function FileTree() {
                 data-tree-item
                 className={rowClass(active, false, null, document.id)}
                 style={{ paddingLeft: 28 }}
-                onContextMenu={(event) => sharedMenu(event, document)}
+                onContextMenu={(event) => documentMenu(event, document)}
               >
                 <FileIcon className="size-4 shrink-0 text-muted" />
-                <button
-                  type="button"
-                  className="flex h-full min-w-0 flex-1 items-center text-left"
-                  onClick={() => ui.openDocument(document.id)}
-                >
-                  <span className="truncate">{document.title}</span>
-                </button>
+                {renaming(document, "document") ? (
+                  <InlineRename
+                    value={document.title}
+                    label="Título del documento"
+                    onCommit={(draft) => commitRename("document", document, draft)}
+                    onCancel={() => ui.setRename(null)}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="flex h-full min-w-0 flex-1 items-center text-left"
+                    onClick={() => ui.openDocument(document.id)}
+                  >
+                    <span className="truncate">{document.title}</span>
+                  </button>
+                )}
               </div>
             );
           })}
