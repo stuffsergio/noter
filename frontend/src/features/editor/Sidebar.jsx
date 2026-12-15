@@ -4,6 +4,7 @@ import { ChevronIcon, FileIcon, FilePlusIcon, FolderIcon, FolderPlusIcon, Settin
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
 import { FileTree } from "./FileTree";
@@ -75,20 +76,11 @@ function HiddenDocuments() {
 
 function ProfileRow() {
   const { user } = useAuth();
-  const initial = (user?.name || "N").trim().charAt(0).toUpperCase() || "N";
 
   return (
     <div className="flex items-center gap-2 px-3 py-2">
-      <span
-        className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-accent font-display text-sm text-white"
-        aria-hidden="true"
-      >
-        {user?.avatarUrl ? (
-          <img src={user.avatarUrl} alt="" className="size-full object-cover" />
-        ) : (
-          initial
-        )}
-      </span>
+      {/* Blanco sobre el gris de escritorio; en móvil la barra es blanca y el avatar va en gris. */}
+      <UserAvatar name={user?.name} src={user?.avatarUrl} size={32} className="shadow-[inset_0_0_0_1px_rgba(5,5,5,0.1)] max-md:bg-surface" />
       <p className="min-w-0 flex-1 truncate text-sm text-ink">{user?.name || "Cuenta"}</p>
       <Link
         to="/settings"

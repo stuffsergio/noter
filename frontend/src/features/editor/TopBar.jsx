@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckIcon, EditIcon, MoreHorizontalIcon, SidebarIcon, SidebarLeftIcon } from "@/components/icons/Icons";
+import {
+  CheckIcon,
+  EditIcon,
+  LockIcon,
+  MoreHorizontalIcon,
+  SidebarIcon,
+  SidebarLeftIcon,
+  UsersIcon,
+} from "@/components/icons/Icons";
 import { Button } from "@/components/ui/Button";
 import { Loader } from "@/components/ui/Loader";
 import { FLOATING } from "@/components/ui/surface";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { AvatarStack } from "@/components/uibrik/avatar-stack/AvatarStack";
 import { WaveLink } from "@/components/ui/WaveText";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
@@ -86,6 +96,8 @@ function revealDocument(id) {
 }
 
 const noPresence = [];
+// Avatares blancos con un hilo de contorno, para que se distingan también dentro de la tarjeta blanca.
+const AVATAR_EDGE = "bg-bg shadow-[inset_0_0_0_1px_rgba(5,5,5,0.1)]";
 
 // Las demás personas del documento; tú ya estás en el avatar de la cuenta, a la derecha.
 function DocumentPeople({ documentId, members: allMembers, selfId }) {
@@ -93,31 +105,28 @@ function DocumentPeople({ documentId, members: allMembers, selfId }) {
   const members = allMembers.filter((member) => member.user.id !== selfId);
   if (!members.length) return null;
   const connected = new Set(online);
+  const people = members.map((member) => {
+    const active = connected.has(member.user.id);
+    return {
+      id: member.user.id,
+      name: member.user.name || "?",
+      src: member.user.avatarUrl || undefined,
+      online: active,
+      role: active ? "En el documento" : member.role === "owner" ? "Puede gestionar" : "Puede editar",
+    };
+  });
 
+  // El mismo grupo de avatares que la landing: se abren un poco al pasar el ratón y, al pulsarlos, se
+  // convierten en una tarjeta con los nombres. Quien está en el documento lleva un punto verde.
   return (
-    // Avatares superpuestos como en la landing: quien está en el documento lleva un punto verde; el resto, atenuado.
-    <ul className="hidden shrink-0 items-center -space-x-1.5 md:flex" aria-label="Personas con acceso">
-      {members.map((member) => {
-        const active = connected.has(member.user.id);
-        const initial = (member.user.name || "?").trim().charAt(0).toUpperCase() || "?";
-        return (
-          <li key={member.user.id} className="relative">
-            <span
-              title={active ? `${member.user.name} está en el documento` : member.user.name}
-              className={cn(
-                "grid size-7 place-items-center rounded-full bg-bg font-sans text-xs ring-2 ring-surface",
-                active ? "text-ink" : "text-ink/40",
-              )}
-            >
-              {initial}
-            </span>
-            {active ? (
-              <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-surface" />
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+    <AvatarStack
+      people={people}
+      size={28}
+      overlap={8}
+      label={`${people.length} ${people.length === 1 ? "persona" : "personas"} con acceso`}
+      avatarClassName={AVATAR_EDGE}
+      className="z-30 hidden shrink-0 md:inline-block"
+    />
   );
 }
 
@@ -179,10 +188,11 @@ export function TopBar() {
     setShareOpen(false);
   }
   const members = useDocumentMembers(shareId, peopleRevision);
+  // Compartido = alguien más que tú tiene acceso (dueño o editor).
+  const shared = members.some((member) => member.user.id !== user?.id);
   const editorReady = useEditorReady(activeTabId);
   const menuRef = useRef(null);
   const moreRef = useRef(null);
-  const initial = (user?.name || "N").trim().charAt(0).toUpperCase() || "N";
   const sidebarLabel = sidebarOpen ? "Ocultar la barra lateral" : "Mostrar la barra lateral";
   const label = saveLabel(status);
   const connected = new Set(presenceIds ?? []);
@@ -258,7 +268,7 @@ export function TopBar() {
         >
           <SidebarIcon className="size-4" />
         </button>
-        <WaveLink text="noter" to="/" className="px-1.5 font-display text-[19px] tracking-tight text-ink" />
+        <WaveLink text="noter" to="/" className="px-1.5 font-display text-[23px] leading-none tracking-tight text-ink" />
       </div>
       <Tabs />
       <div className="sr-only md:hidden" aria-live="polite">
@@ -272,12 +282,15 @@ export function TopBar() {
       </div>
       {activeDocument ? <DocumentPeople documentId={activeDocument.id} members={members} selfId={user?.id} /> : null}
       {activeDocument ? (
+        // Candado si solo tienes acceso tú; dos personas si el documento está compartido con alguien más.
         <Button
           size="sm"
-          className="hidden h-8 shrink-0 px-4 md:inline-flex"
+          className="hidden h-8 shrink-0 gap-1.5 pr-4 pl-3 md:inline-flex"
           aria-haspopup="dialog"
+          title={shared ? "Compartido con otras personas" : "Privado: solo tienes acceso tú"}
           onClick={() => setShareOpen(true)}
         >
+          {shared ? <UsersIcon className="size-4" /> : <LockIcon className="size-4" />}
           Compartir
         </Button>
       ) : null}
@@ -287,10 +300,11 @@ export function TopBar() {
           aria-label="Cuenta"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          className="grid size-8 place-items-center rounded-full bg-ink font-sans text-sm text-white transition-opacity duration-150 hover:opacity-85"
+          // Mismo avatar que el grupo de personas, con el punto verde si estás en un documento.
+          className="grid rounded-full transition-opacity duration-150 hover:opacity-85"
           onClick={() => setMenuOpen((open) => !open)}
         >
-          {initial}
+          <UserAvatar name={user?.name} src={user?.avatarUrl} online={Boolean(activeDocument)} size={32} className={AVATAR_EDGE} />
         </button>
         {menuOpen ? (
           <div role="menu" aria-label="Cuenta" className={cn("noter-pop absolute top-10 right-0 z-30 w-52 origin-top-right rounded-[14px] p-1.5", FLOATING)}>

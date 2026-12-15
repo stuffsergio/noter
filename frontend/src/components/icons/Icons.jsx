@@ -115,6 +115,17 @@ export function LockIcon(props) {
   );
 }
 
+// Dos personas: documento compartido.
+export function UsersIcon(props) {
+  return (
+    <Stroke {...props}>
+      <circle cx="9.5" cy="8.5" r="3.5" />
+      <path d="M3.5 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5" />
+      <path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.8 14.8c1.5.7 2.4 2.2 2.7 4.7" />
+    </Stroke>
+  );
+}
+
 export function CloudCheckIcon(props) {
   return (
     <Stroke {...props}>
