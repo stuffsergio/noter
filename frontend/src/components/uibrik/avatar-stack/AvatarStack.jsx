@@ -7,7 +7,8 @@ import { cn } from "@/lib/cn";
 // pasado a JSX y a los tokens de noter. Cambios respecto al original:
 // - Sin TypeScript, sin modo oscuro y sin @tabler/icons-react (usa CloseIcon de noter).
 // - Cada persona puede llevar `online`: true pinta un punto verde abajo a la derecha;
-//   false pone la foto en blanco y negro.
+//   false pone la foto en blanco y negro (o atenúa la inicial si no hay foto).
+// - `avatarClassName` cambia el fondo de los avatares (en el editor van sobre gris y son blancos).
 //
 // Fila de avatares que se solapan y se abren un poco al pasar el ratón. Al pulsarla, la fila se
 // convierte en una tarjeta con la lista de nombres; cada avatar viaja de su sitio en la fila a su
@@ -27,14 +28,16 @@ const initials = (name) =>
     .map((word) => word[0].toUpperCase())
     .join("");
 
-function Avatar({ person, size }) {
+function Avatar({ person, size, className }) {
   return (
     <span className="relative shrink-0" style={{ width: size, height: size }}>
       <span
         style={{ width: size, height: size, fontSize: size * 0.34, borderRadius: size / 2 }}
         className={cn(
           "grid place-items-center overflow-hidden bg-surface font-medium text-ink/70 ring-2 ring-bg select-none",
-          person.online === false && "grayscale",
+          className,
+          // Sin foto no hay color que quitar: la inicial se atenúa en su lugar.
+          person.online === false && (person.src ? "grayscale" : "text-ink/45"),
         )}
       >
         {person.src ? (
@@ -63,6 +66,7 @@ export function AvatarStack({
   label,
   closeLabel = "Cerrar",
   className,
+  avatarClassName,
 }) {
   const reduceMotion = useReducedMotion();
   const uid = useId();
@@ -247,7 +251,7 @@ export function AvatarStack({
                       zIndex: open ? undefined : shown - index,
                     }}
                   >
-                    <Avatar person={person} size={size} />
+                    <Avatar person={person} size={size} className={avatarClassName} />
                     <AnimatePresence mode="popLayout">
                       {open && (
                         <motion.span

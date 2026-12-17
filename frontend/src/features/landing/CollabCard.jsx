@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
-import { CursorIcon } from "@/components/icons/Icons";
 import { AvatarStack } from "@/components/uibrik/avatar-stack/AvatarStack";
 import { landing } from "@/content/landing";
 import { cn } from "@/lib/cn";
@@ -47,20 +46,53 @@ function useTypingScript(script, run) {
   return { text: state.text, done: !action, typing: Boolean(action && !action.wait && state.step > 0) };
 }
 
-function PeerCaret({ name, tone, idle }) {
+// Puntero de otra persona al estilo de los cursores de equipo (como Showcase Pointer de ReactDrops,
+// recreado aquí): flecha sólida de su color con un borde blanco fino y, abajo a la derecha, una
+// pastilla con su nombre del mismo color. `fill` es el color de texto (para la flecha) y `tone` el fondo.
+function PointerArrow({ fill }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className={cn("size-4 drop-shadow-[0_1px_1.5px_rgba(5,5,5,0.25)]", fill)}
+    >
+      <path
+        d="M2.2 1.6 13.6 6.3c.7.3.6 1.2-.1 1.4L8.9 9l-1.4 4.6c-.2.7-1.2.8-1.4.1L1.6 2.2c-.2-.4.2-.8.6-.6Z"
+        fill="currentColor"
+        stroke="white"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function NameTag({ name, tone }) {
+  return (
+    <span
+      className={cn(
+        "rounded-[6px] px-1.5 py-[3px] text-[12px] leading-none font-medium whitespace-nowrap text-white shadow-[0_1px_2px_rgba(5,5,5,0.2)]",
+        tone,
+      )}
+    >
+      {name}
+    </span>
+  );
+}
+
+function PeerCaret({ name, tone, fill, idle }) {
   return (
     <span className="relative inline-block h-[1.2em] w-0 align-text-bottom">
       <span
         className={cn("absolute inset-y-0 left-0 w-[2px]", tone, idle && "animate-[caret_1s_steps(1)_infinite]")}
       />
-      <span
-        className={cn(
-          "absolute bottom-full left-0 mb-0.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] whitespace-nowrap text-white",
-          tone,
-        )}
-      >
-        <CursorIcon className="size-2.5" />
-        {name}
+      {/* La punta de la flecha toca el cursor de texto; el nombre va encima, a la derecha. Todo cae en el
+          hueco que queda después del texto, así que no tapa nada. */}
+      <span className="pointer-events-none absolute -top-1 left-[3px]">
+        <PointerArrow fill={fill} />
+      </span>
+      <span className="pointer-events-none absolute bottom-full left-3 mb-0.5">
+        <NameTag name={name} tone={tone} />
       </span>
     </span>
   );
@@ -96,39 +128,46 @@ function LiveDoc({ run, reduce, onDone }) {
   }, [finished, onDone, reduce]);
 
   const lines = [
-    { person: ana, tone: "bg-accent", live: anaLine, className: "" },
-    { person: leo, tone: "bg-ink", live: leoLine, className: "text-ink/80" },
+    { person: ana, tone: "bg-accent", fill: "text-accent", live: anaLine, className: "" },
+    { person: leo, tone: "bg-ink", fill: "text-ink", live: leoLine, className: "text-ink/80" },
   ];
 
   return (
-    <div className="mt-7 space-y-6 text-[15px] leading-relaxed">
-      {lines.map(({ person, tone, live, className }) => (
+    <div className="mt-8 space-y-7 text-[15px] leading-relaxed">
+      {lines.map(({ person, tone, fill, live, className }) => (
         <p key={person.name} className={cn("min-h-[1.6em]", className)}>
           {reduce ? finalText(scripts[person.name]) : <SmoothText text={live.text} />}
-          <PeerCaret name={person.name} tone={tone} idle={reduce || !live.typing} />
+          <PeerCaret name={person.name} tone={tone} fill={fill} idle={reduce || !live.typing} />
         </p>
       ))}
     </div>
   );
 }
 
-// Puntero de ratón de la tercera persona, que se pasea por el documento.
+// Puntero de ratón de la tercera persona, que se pasea por el documento. La etiqueta va un poco por
+// detrás de la flecha (mismo recorrido con un leve retraso), como una mano que arrastra la pastilla.
+const DRIFT = {
+  left: ["72%", "58%", "80%", "64%", "72%"],
+  top: ["38%", "70%", "62%", "30%", "38%"],
+};
+const REST = { left: "72%", top: "38%" };
+
 function FloatingPointer({ person, run }) {
+  const travel = (delay) => ({ duration: 11, ease: "easeInOut", repeat: Infinity, delay });
   return (
-    <motion.span
-      aria-hidden="true"
-      className="pointer-events-none absolute z-10 flex items-start"
-      initial={{ left: "72%", top: "38%" }}
-      animate={
-        run
-          ? { left: ["72%", "58%", "80%", "64%", "72%"], top: ["38%", "70%", "62%", "30%", "38%"] }
-          : { left: "72%", top: "38%" }
-      }
-      transition={{ duration: 11, ease: "easeInOut", repeat: Infinity }}
-    >
-      <CursorIcon className="size-4 -rotate-12 text-muted drop-shadow-sm" />
-      <span className="mt-3 -ml-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-white">{person.name}</span>
-    </motion.span>
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
+      <motion.span className="absolute" initial={REST} animate={run ? DRIFT : REST} transition={travel(0)}>
+        <PointerArrow fill="text-muted" />
+      </motion.span>
+      <motion.span
+        className="absolute mt-4 ml-3"
+        initial={REST}
+        animate={run ? DRIFT : REST}
+        transition={travel(0.12)}
+      >
+        <NameTag name={person.name} tone="bg-muted" />
+      </motion.span>
+    </span>
   );
 }
 
