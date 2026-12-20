@@ -1,10 +1,9 @@
 import { useCallback, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useLenis } from "lenis/react";
 import { motion, useReducedMotion } from "motion/react";
 import { CloseIcon, GithubIcon, MenuIcon } from "@/components/icons/Icons";
 import { githubUrl, landing } from "@/content/landing";
-import { scrollToWaitlist } from "@/features/landing/scroll";
 import { cn } from "@/lib/cn";
 
 const TOP_REVEAL = 48;
@@ -12,14 +11,11 @@ const TOP_REVEAL = 48;
 // Fuera de la landing (por ejemplo en /docs), los enlaces a secciones (#features) apuntan a la landing.
 function useNavTargets() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const onLanding = pathname === "/";
   return {
     onLanding,
     href: (href) => (href.startsWith("#") && !onLanding ? `/${href}` : href),
     isCurrent: (href) => href.startsWith("/") && href.length > 1 && pathname.startsWith(href),
-    // En la landing baja al formulario; desde otra página vuelve a la landing y lo enfoca allí.
-    joinWaitlist: () => (onLanding ? scrollToWaitlist() : navigate("/", { state: { waitlist: true } })),
   };
 }
 
@@ -200,9 +196,9 @@ export function Navbar() {
             <GithubIcon className="size-4" />
             <span className="hidden sm:inline">GitHub</span>
           </a>
-          <button type="button" onClick={targets.joinWaitlist} className={cn(PRIMARY, "hidden md:inline-flex")}>
+          <Link to="/entrar" className={PRIMARY}>
             {landing.nav.cta}
-          </button>
+          </Link>
           <button
             type="button"
             className="grid size-10 place-items-center rounded-full text-ink transition-colors duration-150 hover:bg-surface md:hidden"
@@ -229,16 +225,13 @@ export function Navbar() {
             </li>
           ))}
           <li>
-            <button
-              type="button"
+            <Link
+              to="/entrar"
               className={cn(PRIMARY, "mt-1 h-12 w-full justify-center")}
-              onClick={() => {
-                setMenuOpen(false);
-                targets.joinWaitlist();
-              }}
+              onClick={() => setMenuOpen(false)}
             >
               {landing.nav.cta}
-            </button>
+            </Link>
           </li>
         </ul>
       </div>

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll } from "motion/react";
+import { Link } from "react-router-dom";
 import { landing } from "@/content/landing";
 import { cn } from "@/lib/cn";
 import { EditorMock } from "../EditorMock";
 import { sceneAt } from "../editorStory";
-import { WaitlistForm } from "../WaitlistForm";
 
 // Hero con demo guiada por scroll. La sección es alta (TRACK) y el hero se queda fijo (sticky) mientras
 // se recorre. Con el avance p (0..1) de ese recorrido:
@@ -151,7 +151,20 @@ export function HeroSection() {
                 ))}
               </h1>
               <p className="mt-4 max-w-md text-[17px] leading-relaxed text-ink/70">{hero.copy}</p>
-              <WaitlistForm />
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+                <Link
+                  to="/entrar"
+                  className="inline-flex h-12 items-center rounded-full bg-accent px-5 font-sans text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),inset_0_8px_24px_-4px_rgba(255,255,255,0.16),0_4px_10px_-4px_rgba(42,67,141,0.5)] transition-opacity duration-150 hover:opacity-90"
+                >
+                  {hero.enter}
+                </Link>
+                <Link
+                  to="/registro"
+                  className="inline-flex h-12 items-center rounded-full bg-bg/80 px-5 font-sans text-ink shadow-[inset_0_0_0_1px_rgba(5,5,5,0.08)] transition-colors duration-150 hover:bg-bg"
+                >
+                  {hero.register}
+                </Link>
+              </div>
             </motion.div>
 
             {/* Hueco de la ventana: la ventana parte de aquí y vuelve aquí al subir el scroll. */}
