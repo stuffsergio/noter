@@ -18,19 +18,8 @@ export const landing = {
     title: ["Una nota.", "Todo tu equipo dentro."],
     headline: "Tus ideas, en un lugar tranquilo.",
     copy: "Un editor de notas open source, rápido y bonito. Escribe, organiza y comparte sin distracciones.",
-    countLabel: "personas ya están en la lista",
-    waitlist: {
-      placeholder: "tu@email.com",
-      button: "Entrar en la lista",
-      loading: "Enviando",
-      success: "¡Listo! Te avisaremos en {email}.",
-      error: "Algo ha fallado. Inténtalo de nuevo.",
-      errors: {
-        INVALID_EMAIL: "Introduce un email válido.",
-        ALREADY_REGISTERED: "Este email ya está en la lista.",
-        RATE_LIMITED: "Demasiados intentos. Prueba de nuevo en un minuto.",
-      },
-    },
+    enter: "Entrar",
+    register: "Crear cuenta",
   },
   // Maqueta del editor que se escribe sola en el hero.
   demo: {
@@ -249,7 +238,7 @@ export const landing = {
       "Documentos ilimitados",
       "Carpetas y pestañas",
       "Autoguardado",
-      "Colaboración, cuando esté disponible",
+      "Colaboración en tiempo real",
     ],
     opensourceTitle: "Por ser open source",
     opensource: [
@@ -258,7 +247,7 @@ export const landing = {
       "La comunidad puede proponer mejoras",
       "Puedes alojarlo tú mismo",
     ],
-    cta: "Únete a la lista",
+    cta: "Entrar",
     github: "Ver el código en GitHub",
     soon: "Próximamente: IA integrada vía MCP. Tu agente podrá editar documentos contigo.",
   },
@@ -285,8 +274,8 @@ export const landing = {
         answer: "Sí. Puedes compartir un documento y escribir a la vez con otras personas, gratis como el resto.",
       },
       {
-        question: "¿Para qué sirve la lista de espera?",
-        answer: "Para avisarte por email en cuanto puedas entrar. No te escribiremos para nada más.",
+        question: "¿Cómo empiezo?",
+        answer: "Pulsa Entrar, crea una cuenta y abre tu primera nota. Es gratis.",
       },
       {
         question: "¿Tendrá inteligencia artificial?",
@@ -311,6 +300,6 @@ export const landing = {
       { href: "#precio", label: "Precio" },
       { href: "/docs", label: "Docs" },
     ],
-    cta: "Únete a la lista",
+    cta: "Entrar",
   },
 };

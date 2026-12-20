@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/hooks/useAuth";
 
-const appEnabled = import.meta.env.VITE_APP_ENABLED === "true";
+const appEnabled = import.meta.env.VITE_APP_ENABLED !== "false";
 
 export function Root() {
   return (

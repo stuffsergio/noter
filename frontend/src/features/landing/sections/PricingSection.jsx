@@ -1,6 +1,6 @@
+import { Link } from "react-router-dom";
 import { CheckIcon, GithubIcon } from "@/components/icons/Icons";
 import { githubUrl, landing } from "@/content/landing";
-import { scrollToWaitlist } from "../scroll";
 import { SectionHeader } from "../SectionHeader";
 
 // Grupo de ventajas dentro de la lista blanca: título pequeño y filas con icono.
@@ -44,13 +44,12 @@ export function PricingSection() {
                 <span className="text-[17px] font-medium text-muted">{pricing.forever}</span>
               </p>
               <div className="mt-8 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={scrollToWaitlist}
+                <Link
+                  to="/entrar"
                   className="inline-flex h-12 items-center rounded-full bg-accent px-5 font-sans text-white transition-opacity duration-150 hover:opacity-90"
                 >
                   {pricing.cta}
-                </button>
+                </Link>
                 <a
                   href={githubUrl}
                   target="_blank"
