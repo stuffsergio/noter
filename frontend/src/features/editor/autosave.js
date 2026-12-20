@@ -25,6 +25,11 @@ function documentAlive(id) {
   return useEditorStore.getState().tree.documents.some((document) => document.id === id);
 }
 
+function canPersist(id) {
+  const document = useEditorStore.getState().tree.documents.find((item) => item.id === id);
+  return document?.role !== "viewer";
+}
+
 function setStatus(id, status) {
   if (!documentAlive(id)) return;
   useEditorStore.getState().setSaveStatus(id, status);
@@ -65,7 +70,7 @@ function enqueue(id, job) {
 async function execute(id, version, attempt) {
   if (versions.get(id) !== version) return false;
   const handle = editors.get(id);
-  if (!handle || !documentAlive(id)) return false;
+  if (!handle || !documentAlive(id) || !canPersist(id)) return false;
   const content = handle.getJSON();
   setStatus(id, "saving");
   try {
@@ -91,7 +96,7 @@ async function execute(id, version, attempt) {
 }
 
 export function markDirty(id) {
-  if (!id || id.startsWith("tmp:") || live.has(id)) return;
+  if (!id || id.startsWith("tmp:") || live.has(id) || !canPersist(id)) return;
   const version = touch(id);
   clearTimer(id);
   setStatus(id, "dirty");
@@ -104,6 +109,7 @@ export function markDirty(id) {
 
 export function saveNow(id) {
   if (!id || id.startsWith("tmp:")) return Promise.resolve(false);
+  if (!canPersist(id)) return Promise.resolve(true);
   if (live.has(id)) {
     liveRetries.get(id)?.();
     return Promise.resolve(true);

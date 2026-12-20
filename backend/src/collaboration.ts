@@ -57,15 +57,17 @@ export async function authorizeDocumentSocket(
     select: { id: true, userId: true },
   });
   if (!document) return null;
+  let role: "owner" | "editor" | "viewer" = "owner";
   if (document.userId !== session.user.id) {
     const member = await prisma.documentMember.findUnique({
       where: { documentId_userId: { documentId, userId: session.user.id } },
-      select: { id: true },
+      select: { role: true },
     });
     if (!member) return null;
+    role = member.role === "viewer" ? "viewer" : "editor";
   }
 
-  return { id: session.user.id, name: session.user.name };
+  return { id: session.user.id, name: session.user.name, role };
 }
 
 export function startCollaboration() {
@@ -75,14 +77,15 @@ export function startCollaboration() {
     stopOnSignals: false,
     debounce: 1500,
     quiet: true,
-    async onAuthenticate({ documentName, requestHeaders }) {
+    async onAuthenticate({ documentName, requestHeaders, connectionConfig }) {
       const user = await authorizeDocumentSocket(
         requestHeaders.get("cookie"),
         requestHeaders.get("origin"),
         documentName,
       );
       if (!user) throw new Error("No autorizado");
-      return { userId: user.id, name: user.name };
+      connectionConfig.readOnly = user.role === "viewer";
+      return { userId: user.id, name: user.name, role: user.role };
     },
     async onLoadDocument({ document, documentName }) {
       const rows = await prisma.$queryRaw<Array<{ yjs_state: Buffer | null }>>`

@@ -1,0 +1,9 @@
+# Dependencias
+node_modules/
+
+# Compilación de Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Logs
+npm-debug.log*

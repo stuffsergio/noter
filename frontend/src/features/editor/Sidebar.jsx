@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronIcon, FileIcon, FilePlusIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "@/components/icons/Icons";
+import { ChevronIcon, FileIcon, FilePlusIcon, FolderIcon, FolderPlusIcon, SearchIcon, SettingsIcon } from "@/components/icons/Icons";
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
+import { searchDocuments } from "@/services";
 import { FileTree } from "./FileTree";
 import { useEditorStore } from "./store";
 import { useEditorUi } from "./useEditorUi";
@@ -74,6 +75,89 @@ function HiddenDocuments() {
   );
 }
 
+function NoteSearch({ query, onQueryChange }) {
+  return (
+    <div className="relative shrink-0 px-3 pt-2 pb-1 md:pt-1">
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-6 size-3.5 -translate-y-1/2 text-muted md:top-[calc(50%-2px)]" />
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => onQueryChange(event.target.value)}
+        placeholder="Buscar en las notas"
+        aria-label="Buscar en las notas"
+        autoComplete="off"
+        className="h-8 w-full rounded-md border border-line bg-bg pr-3 pl-8 text-sm text-ink outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      />
+    </div>
+  );
+}
+
+function SearchResults({ query }) {
+  const ui = useEditorUi();
+  const [payload, setPayload] = useState({ query: "", status: "idle", results: [] });
+  const trimmed = query.trim();
+
+  useEffect(() => {
+    if (trimmed.length < 2) return undefined;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      searchDocuments(trimmed)
+        .then((hits) => {
+          if (cancelled) return;
+          setPayload({
+            query: trimmed,
+            status: "ready",
+            results: Array.isArray(hits) ? hits : [],
+          });
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setPayload({ query: trimmed, status: "error", results: [] });
+        });
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [trimmed]);
+
+  if (trimmed.length < 2) {
+    return <p className="px-4 py-3 text-sm text-muted">Escribe al menos 2 caracteres.</p>;
+  }
+  if (payload.query !== trimmed || payload.status === "idle") {
+    return <p className="px-4 py-3 text-sm text-muted">Buscando…</p>;
+  }
+  if (payload.status === "error") {
+    return <p className="px-4 py-3 text-sm text-muted">No se ha podido buscar.</p>;
+  }
+  if (payload.results.length === 0) {
+    return <p className="px-4 py-3 text-sm text-muted">No hay coincidencias.</p>;
+  }
+
+  const results = payload.results;
+
+  return (
+    <ul className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 py-1" aria-label="Resultados de búsqueda">
+      {results.map((result) => (
+        <li key={result.id}>
+          <button
+            type="button"
+            className="flex w-full flex-col items-start rounded-sm px-2 py-1.5 text-left hover:bg-ink/[0.04]"
+            onClick={() => ui.openDocument(result.id)}
+          >
+            <span className="w-full truncate text-sm text-ink">{result.title || "Sin título"}</span>
+            {result.preview ? (
+              <span className="mt-0.5 w-full truncate text-xs text-muted">{result.preview}</span>
+            ) : null}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function ProfileRow() {
   const { user } = useAuth();
 
@@ -101,6 +185,8 @@ export function Sidebar({ mobile, open }) {
   );
   const ui = useEditorUi();
   const { open: openMenu } = useContextMenu();
+  const [query, setQuery] = useState("");
+  const searching = query.trim().length > 0;
 
   if (mobile && !open) return null;
 
@@ -166,7 +252,12 @@ export function Sidebar({ mobile, open }) {
               </Button>
             </div>
           ) : null}
-          {treeStatus === "ready" && total > 0 ? <FileTree /> : null}
+          {treeStatus === "ready" && total > 0 ? (
+            <>
+              <NoteSearch query={query} onQueryChange={setQuery} />
+              {searching ? <SearchResults query={query} /> : <FileTree />}
+            </>
+          ) : null}
         </div>
         <div className="shrink-0 border-t border-line pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
           <div className="px-3 md:hidden">

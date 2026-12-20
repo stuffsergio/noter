@@ -16,5 +16,13 @@ export {
   deleteDocument,
   listMembers,
   addMember,
+  updateMember,
   removeMember,
+  getDocumentInvite,
+  createDocumentInvite,
+  updateDocumentInvite,
+  revokeDocumentInvite,
+  getInvite,
+  acceptInvite,
 } from "./documents";
+export { searchDocuments } from "./search";

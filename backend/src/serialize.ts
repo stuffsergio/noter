@@ -60,12 +60,14 @@ export function toMemberUser(user: { id: string; name: string; username: string 
   };
 }
 
+export type AccessRole = "owner" | "editor" | "viewer";
+
 export function toAccessibleDocument(
   document: DocumentRow,
-  access: { role: "owner" | "editor"; shared: boolean },
+  access: { role: AccessRole; shared: boolean },
   includeContent = false,
 ) {
-  const visible = access.role === "editor" ? { ...document, folderId: null } : document;
+  const visible = access.role === "owner" ? document : { ...document, folderId: null };
   return {
     ...toDocument(visible, includeContent),
     role: access.role,

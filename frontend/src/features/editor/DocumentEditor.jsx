@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/hooks/useAuth";
 import { getDocument } from "@/services";
 import { cn } from "@/lib/cn";
+import { canEditRole } from "./access";
 import { bindEditor, markDirty } from "./autosave";
 import { openCollabSession } from "./live";
 import { filterSlashCommands, runSlashCommand } from "./commands";
@@ -73,7 +74,7 @@ function PeerNames({ peers }) {
   );
 }
 
-function EditorSurface({ id, active, initialContent, hasYjs = false, collab = null, peers = [] }) {
+function EditorSurface({ id, active, initialContent, hasYjs = false, collab = null, peers = [], readOnly = false }) {
   const push = useToast();
   const mobile = useMediaQuery("(max-width: 767px)");
   const { open } = useContextMenu();
@@ -103,15 +104,21 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
       extensions,
       ...(collab ? {} : { content: initialContent }),
       immediatelyRender: true,
+      editable: !readOnly,
       editorProps,
       onUpdate({ transaction }) {
-        if (!isBridgeArmed(id) || !transaction.docChanged) return;
+        if (readOnly || !isBridgeArmed(id) || !transaction.docChanged) return;
         if (collab) collab.noteLocalChange();
         else markDirty(id);
       },
     },
     [id],
   );
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.setEditable(!readOnly);
+  }, [editor, readOnly]);
 
   useEffect(() => {
     if (!editor || !collab) return undefined;
@@ -154,6 +161,11 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
     let index = 0;
     setBridgeHandlers(id, {
       onSlash(payload) {
+        if (readOnly) {
+          slashState = null;
+          setSlash(null);
+          return;
+        }
         const same =
           (!slashState && !payload) ||
           (slashState &&
@@ -175,6 +187,7 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
         index = next;
       },
       onKey(event) {
+        if (readOnly) return false;
         if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
           event.preventDefault();
           setHref(editor?.getAttributes("link").href || "");
@@ -215,7 +228,7 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
       cancelAnimationFrame(frame);
       dropBridge(id);
     };
-  }, [editor, id]);
+  }, [editor, id, readOnly]);
 
   function applyLink(value) {
     if (!editor) return;
@@ -228,6 +241,21 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
 
   function onContextMenu(event) {
     if (!editor || !active) return;
+    if (readOnly) {
+      event.preventDefault();
+      const empty = editor.state.selection.empty;
+      open(event, [
+        {
+          label: "Copiar",
+          shortcut: modShortcut("C"),
+          disabled: empty,
+          onSelect: async () => {
+            await navigator.clipboard.writeText(selectedText(editor));
+          },
+        },
+      ]);
+      return;
+    }
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest("input, textarea, select")) return;
     const empty = editor.state.selection.empty;
@@ -345,7 +373,7 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
           <EditorContent editor={editor} />
         </div>
       </div>
-      {active && mobile && editor ? (
+      {active && mobile && editor && !readOnly ? (
         <MobileEditorBars
           editor={editor}
           documentId={id}
@@ -356,7 +384,7 @@ function EditorSurface({ id, active, initialContent, hasYjs = false, collab = nu
           }}
         />
       ) : null}
-      {active && slash && editor ? (
+      {active && slash && editor && !readOnly ? (
         <SlashCommandMenu
           query={slash.query}
           commands={commands}
@@ -427,9 +455,12 @@ export function DocumentEditor({ id, active }) {
   const [phase, setPhase] = useState(cached ? "ready" : "loading");
   const [content, setContent] = useState(cached ?? EMPTY_DOCUMENT);
   const [hasYjs, setHasYjs] = useState(false);
+  const treeRole = useEditorStore((state) => state.tree.documents.find((document) => document.id === id)?.role);
+  const [fetchedRole, setFetchedRole] = useState(null);
+  const role = fetchedRole ?? treeRole ?? "owner";
+  const readOnly = !canEditRole(role);
 
   useEffect(() => {
-    if (attempt === 0 && readContent(id)) return undefined;
     let live = true;
     getDocument(id)
       .then((data) => {
@@ -438,6 +469,7 @@ export function DocumentEditor({ id, active }) {
         rememberContent(id, next);
         setContent(next);
         setHasYjs(Boolean(data.document?.hasYjs));
+        if (data.document?.role) setFetchedRole(data.document.role);
         setPhase("ready");
       })
       .catch((error) => {
@@ -473,14 +505,21 @@ export function DocumentEditor({ id, active }) {
   }
 
   if (import.meta.env.VITE_USE_MOCKS === "true") {
-    return <EditorSurface key={id} id={id} active={active} initialContent={content} />;
+    return <EditorSurface key={id} id={id} active={active} initialContent={content} readOnly={readOnly} />;
   }
   return (
-    <CollaborativeDocument key={id} id={id} active={active} initialContent={content} hasYjs={hasYjs} />
+    <CollaborativeDocument
+      key={id}
+      id={id}
+      active={active}
+      initialContent={content}
+      hasYjs={hasYjs}
+      readOnly={readOnly}
+    />
   );
 }
 
-function CollaborativeDocument({ id, active, initialContent, hasYjs }) {
+function CollaborativeDocument({ id, active, initialContent, hasYjs, readOnly }) {
   const { user } = useAuth();
   const userId = user?.id;
   const userName = user?.name;
@@ -547,6 +586,7 @@ function CollaborativeDocument({ id, active, initialContent, hasYjs }) {
       hasYjs={hasYjs}
       collab={session}
       peers={peers}
+      readOnly={readOnly}
     />
   );
 }

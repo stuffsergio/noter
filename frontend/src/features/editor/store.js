@@ -10,6 +10,7 @@ import {
   updateDocument,
   updateFolder,
 } from "@/services";
+import { accessRole, canEditRole, isGuestRole } from "./access";
 import { asDocumentContent, rememberContent } from "./content-cache";
 import { loadEditorState, persistEditorState } from "./storage";
 import { applyMove, descendantFolderIds, nextPosition } from "./tree";
@@ -214,7 +215,7 @@ export const useEditorStore = create((set, get) => ({
       title: "Sin título",
       position: nextPosition(
         get().tree.documents.filter(
-          (document) => document.role !== "editor" && (document.folderId ?? null) === parentId,
+          (document) => !isGuestRole(document.role) && (document.folderId ?? null) === parentId,
         ),
       ),
       createdAt: new Date().toISOString(),
@@ -245,7 +246,7 @@ export const useEditorStore = create((set, get) => ({
                   position: server.position,
                   createdAt: server.createdAt,
                   updatedAt: server.updatedAt,
-                  role: server.role === "editor" ? "editor" : "owner",
+                  role: accessRole(server.role),
                   shared: Boolean(server.shared),
                 }
               : document,
@@ -326,6 +327,13 @@ export const useEditorStore = create((set, get) => ({
     const trimmed = title.trim();
     const current = get().tree.documents.find((document) => document.id === id);
     if (!current) return false;
+    if (!canEditRole(current.role)) {
+      toastError(
+        { message: "Solo lectura: no puedes modificar este documento." },
+        "Solo lectura: no puedes modificar este documento.",
+      );
+      return false;
+    }
     if (!trimmed) return false;
     if (trimmed.length > 100) {
       toastError(
@@ -400,9 +408,9 @@ export const useEditorStore = create((set, get) => ({
     if (id.startsWith("tmp:")) return false;
     const snapshot = get().tree.documents.map((document) => ({ ...document }));
     const current = snapshot.find((document) => document.id === id);
-    if (!current || current.role === "editor") return false;
-    const shared = snapshot.filter((document) => document.role === "editor");
-    const owned = snapshot.filter((document) => document.role !== "editor");
+    if (!current || isGuestRole(current.role)) return false;
+    const shared = snapshot.filter((document) => isGuestRole(document.role));
+    const owned = snapshot.filter((document) => !isGuestRole(document.role));
     const next = applyMove(owned, "document", id, folderId, position);
     patchDocuments([...next, ...shared]);
     if (folderId) get().revealFolder(folderId);
@@ -463,7 +471,7 @@ export const useEditorStore = create((set, get) => ({
     get().removeTab(realId);
     set({ hiddenIds: get().hiddenIds.filter((item) => item !== realId) });
     try {
-      if (existing?.role === "editor") {
+      if (isGuestRole(existing?.role)) {
         if (!currentUserId) throw new Error("No hay sesión.");
         await removeMember(realId, currentUserId);
       } else {

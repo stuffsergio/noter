@@ -28,6 +28,7 @@ export async function treeRoutes(app: FastifyInstance) {
         where: { userId: user.id },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: {
+          role: true,
           document: {
             select: {
               id: true,
@@ -56,7 +57,10 @@ export async function treeRoutes(app: FastifyInstance) {
         ...memberships
           .filter((membership) => !ownedIds.has(membership.document.id))
           .map((membership) =>
-            toAccessibleDocument(membership.document, { role: "editor", shared: true }),
+            toAccessibleDocument(membership.document, {
+              role: membership.role === "viewer" ? "viewer" : "editor",
+              shared: true,
+            }),
           ),
       ],
     };

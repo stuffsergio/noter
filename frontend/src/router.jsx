@@ -5,10 +5,13 @@ import { GuestRoute, ProtectedRoute, Root } from "@/components/layout/RouteGuard
 
 const LandingPage = lazy(() => import("@/pages/LandingPage"));
 const DocsPage = lazy(() => import("@/pages/DocsPage"));
+const PrivacyPage = lazy(() => import("@/pages/PrivacyPage"));
+const TermsPage = lazy(() => import("@/pages/TermsPage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const RegisterPage = lazy(() => import("@/pages/RegisterPage"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 const EditorPage = lazy(() => import("@/pages/EditorPage"));
+const InvitePage = lazy(() => import("@/pages/InvitePage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 export const router = createBrowserRouter([
@@ -18,6 +21,8 @@ export const router = createBrowserRouter([
       { path: "/", element: <LandingPage /> },
       { path: "/docs", element: <Navigate to="/docs/introduccion" replace /> },
       { path: "/docs/:slug", element: <DocsPage /> },
+      { path: "/privacidad", element: <PrivacyPage /> },
+      { path: "/terminos", element: <TermsPage /> },
       { path: "/demo", element: <Navigate to="/entrar" replace /> },
       {
         element: <GuestRoute />,
@@ -33,6 +38,7 @@ export const router = createBrowserRouter([
           { path: "/settings", element: <SettingsPage /> },
           { path: "/editor", element: <EditorPage /> },
           { path: "/editor/:documentId", element: <EditorPage /> },
+          { path: "/i/:token", element: <InvitePage /> },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { AuthLegalNote } from "@/components/layout/AuthLegalNote";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Loader } from "@/components/ui/Loader";
@@ -35,7 +36,8 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh place-items-center px-6 py-16">
-      <div className="w-full max-w-sm rounded-lg border border-line p-6">
+      <div className="w-full max-w-sm">
+        <div className="rounded-lg border border-line p-6">
         <p className="font-mono text-sm text-muted">noter</p>
         <h1 className="mt-3 font-display text-4xl tracking-tight">Iniciar sesión</h1>
         <form className="mt-6 flex flex-col gap-3" onSubmit={onSubmit}>
@@ -76,6 +78,8 @@ export default function LoginPage() {
             Crear una
           </Link>
         </p>
+        </div>
+        <AuthLegalNote />
       </div>
     </main>
   );

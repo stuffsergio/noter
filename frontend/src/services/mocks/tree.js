@@ -25,12 +25,18 @@ export async function getTree() {
         shared: documentShared(db, document.id),
       }),
     );
-  const sharedIds = new Set(
-    (db.members ?? []).filter((item) => item.userId === user.id).map((item) => item.documentId),
-  );
-  const shared = db.documents
-    .filter((document) => sharedIds.has(document.id) && document.userId !== user.id)
-    .map((document) => presentDocument(document, { withContent: false, role: "editor", shared: true }));
+  const memberships = (db.members ?? []).filter((item) => item.userId === user.id);
+  const shared = memberships
+    .map((membership) => {
+      const document = db.documents.find((item) => item.id === membership.documentId);
+      if (!document || document.userId === user.id) return null;
+      return presentDocument(document, {
+        withContent: false,
+        role: membership.role === "viewer" ? "viewer" : "editor",
+        shared: true,
+      });
+    })
+    .filter(Boolean);
   return { folders, documents: [...documents, ...shared] };
 }
 
@@ -118,6 +124,7 @@ export async function deleteFolder(id) {
   db.folders = db.folders.filter((item) => !ids.has(item.id));
   db.documents = db.documents.filter((item) => !ids.has(item.folderId));
   db.members = (db.members ?? []).filter((item) => !removedDocIds.has(item.documentId));
+  db.invites = (db.invites ?? []).filter((item) => !removedDocIds.has(item.documentId));
   writeDb(db);
   return null;
 }

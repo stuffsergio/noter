@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { RAISED } from "@/components/ui/surface";
 import { cn } from "@/lib/cn";
 import { clearDragSession, getDragSession, setDragSession } from "./drag";
+import { canEditRole, isGuestRole } from "./access";
 import { useEditorStore } from "./store";
 import { resolveDrop, siblings } from "./tree";
 import { useEditorUi } from "./useEditorUi";
@@ -65,7 +66,7 @@ function rowClass(active, selected, hintKey, id) {
 function ownedTreeOf(tree) {
   return {
     folders: tree.folders,
-    documents: tree.documents.filter((document) => document.role !== "editor"),
+    documents: tree.documents.filter((document) => !isGuestRole(document.role)),
   };
 }
 
@@ -84,7 +85,7 @@ export function FileTree() {
     documents: visibleDocuments,
   });
   const sharedDocuments = visibleDocuments
-    .filter((document) => document.role === "editor")
+    .filter((document) => isGuestRole(document.role))
     .slice()
     .sort((a, b) => (a.title || "").localeCompare(b.title || "", "es") || a.id.localeCompare(b.id));
 
@@ -151,10 +152,12 @@ export function FileTree() {
   }
 
   function documentMenu(event, document) {
-    const shared = document.role === "editor";
+    const shared = isGuestRole(document.role);
     open(event, [
       { label: "Abrir", onSelect: () => ui.openDocument(document.id) },
-      { label: "Renombrar", onSelect: () => ui.setRename({ type: "document", id: document.id }) },
+      ...(canEditRole(document.role)
+        ? [{ label: "Renombrar", onSelect: () => ui.setRename({ type: "document", id: document.id }) }]
+        : []),
       {
         label: "Ocultar",
         onSelect: () => useEditorStore.getState().hideDocument(document.id),
