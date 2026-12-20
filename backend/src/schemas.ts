@@ -119,11 +119,17 @@ export const createDocumentSchema = z.object({
 
 const shareNeedsOneMessage = "Indica un usuario o un email.";
 const shareNeedsOnlyOneMessage = "Indica un usuario o un email, no los dos.";
+const memberRoleMessage = "El acceso debe ser de editor o de solo lectura.";
+
+export const memberRoleSchema = z.enum(["editor", "viewer"], {
+  errorMap: () => ({ message: memberRoleMessage }),
+});
 
 export const addDocumentMemberSchema = z
   .object({
     username: z.string({ invalid_type_error: usernameMessage }).optional(),
     email: z.string({ invalid_type_error: emailMessage }).optional(),
+    role: memberRoleSchema.optional(),
   })
   .superRefine((value, ctx) => {
     const hasUsername = value.username !== undefined;
@@ -169,11 +175,20 @@ export const addDocumentMemberSchema = z
     }
   })
   .transform((value) => {
+    const role = value.role ?? "editor";
     if (value.username !== undefined && value.email === undefined) {
-      return { username: value.username.trim().toLowerCase() };
+      return { username: value.username.trim().toLowerCase(), role };
     }
-    return { email: (value.email ?? "").trim().toLowerCase() };
+    return { email: (value.email ?? "").trim().toLowerCase(), role };
   });
+
+export const updateDocumentMemberSchema = z.object({
+  role: memberRoleSchema,
+});
+
+export const documentInviteSchema = z.object({
+  role: memberRoleSchema.optional(),
+});
 
 export const updateDocumentSchema = z
   .object({
@@ -248,6 +263,14 @@ const uuidSchema = z.string().uuid();
 
 export function requireResourceId(value: string, message: string) {
   const parsed = uuidSchema.safeParse(value);
+  if (!parsed.success) throw new AppError(404, "NOT_FOUND", message);
+  return parsed.data;
+}
+
+const inviteTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{20,128}$/);
+
+export function requireInviteToken(value: string, message: string) {
+  const parsed = inviteTokenSchema.safeParse(value);
   if (!parsed.success) throw new AppError(404, "NOT_FOUND", message);
   return parsed.data;
 }

@@ -21,6 +21,7 @@ import { listMembers } from "@/services";
 import { closeTab, saveNow } from "./autosave";
 import { getBridge } from "./editor-bridge";
 import { modShortcut } from "./platform";
+import { canEditRole, isOwnerRole, roleLabel } from "./access";
 import { ShareDialog } from "./ShareDialog";
 import { useEditorStore } from "./store";
 import { Tabs } from "./Tabs";
@@ -112,7 +113,7 @@ function DocumentPeople({ documentId, members: allMembers, selfId }) {
       name: member.user.name || "?",
       src: member.user.avatarUrl || undefined,
       online: active,
-      role: active ? "En el documento" : member.role === "owner" ? "Puede gestionar" : "Puede editar",
+      role: active ? "En el documento" : roleLabel(member.role),
     };
   });
 
@@ -196,7 +197,7 @@ export function TopBar() {
   const sidebarLabel = sidebarOpen ? "Ocultar la barra lateral" : "Mostrar la barra lateral";
   const label = saveLabel(status);
   const connected = new Set(presenceIds ?? []);
-  const canRename = Boolean(activeDocument);
+  const canRename = Boolean(activeDocument && canEditRole(activeDocument.role));
 
   useEffect(() => {
     if (!menuOpen && !moreOpen) return undefined;
@@ -444,7 +445,8 @@ export function TopBar() {
           open={shareOpen}
           documentId={activeDocument.id}
           title={activeDocument.title}
-          canManage={activeDocument.role !== "editor"}
+          canManage={isOwnerRole(activeDocument.role)}
+          role={activeDocument.role}
           onClose={() => setShareOpen(false)}
           onUpdated={() => setPeopleRevision((value) => value + 1)}
         />

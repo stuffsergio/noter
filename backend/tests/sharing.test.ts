@@ -1,5 +1,6 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { prisma } from "../src/db.js";
 import { authed, registerUser, sessionCookie, useTestApp } from "./helpers.js";
 
 const EMPTY_DOC = { type: "doc", content: [{ type: "paragraph" }] };
@@ -294,4 +295,143 @@ describe("compartir documentos", () => {
       404,
     );
   });
+
+  it("invita como solo lectura, cambia el rol y el viewer no edita ni invita", async () => {
+    const ana = await account();
+    const luis = await account({ name: "Luis", username: "luis", email: "luis@ejemplo.com" });
+    const created = await ana.api.post("/api/documents").send({ title: "Acta" });
+    const id = created.body.document.id as string;
+
+    const invited = await ana.api
+      .post(`/api/documents/${id}/members`)
+      .send({ username: "luis", role: "viewer" });
+    expect(invited.status).toBe(201);
+    expect(invited.body.member.role).toBe("viewer");
+
+    const seen = await luis.api.get(`/api/documents/${id}`);
+    expect(seen.status).toBe(200);
+    expect(seen.body.document).toMatchObject({
+      title: "Acta",
+      folderId: null,
+      role: "viewer",
+      shared: true,
+      content: EMPTY_DOC,
+    });
+    const luisTree = await luis.api.get("/api/tree");
+    expect(luisTree.body.documents.find((item: { id: string }) => item.id === id)).toMatchObject({
+      role: "viewer",
+      shared: true,
+      folderId: null,
+    });
+
+    const edit = await luis.api.patch(`/api/documents/${id}`).send({ title: "Cambiado" });
+    expect(edit.status).toBe(403);
+    expect(edit.body.error).toMatchObject({
+      code: "FORBIDDEN",
+      message: "Solo lectura: no puedes modificar este documento.",
+    });
+    const contentEdit = await luis.api.patch(`/api/documents/${id}`).send({ content: EMPTY_DOC });
+    expect(contentEdit.status).toBe(403);
+    expect((await ana.api.get(`/api/documents/${id}`)).body.document.title).toBe("Acta");
+
+    const inviteOther = await luis.api.post(`/api/documents/${id}/members`).send({ username: "ana_dev" });
+    expect(inviteOther.status).toBe(403);
+    const changeOwn = await luis.api
+      .patch(`/api/documents/${id}/members/${luis.user.id}`)
+      .send({ role: "editor" });
+    expect(changeOwn.status).toBe(403);
+
+    const promoted = await ana.api
+      .patch(`/api/documents/${id}/members/${luis.user.id}`)
+      .send({ role: "editor" });
+    expect(promoted.status).toBe(200);
+    expect(promoted.body.member.role).toBe("editor");
+    const renamed = await luis.api.patch(`/api/documents/${id}`).send({ title: "Acta editada" });
+    expect(renamed.status).toBe(200);
+
+    const demoted = await ana.api
+      .patch(`/api/documents/${id}/members/${luis.user.id}`)
+      .send({ role: "viewer" });
+    expect(demoted.status).toBe(200);
+    expect((await luis.api.get(`/api/documents/${id}`)).body.document.role).toBe("viewer");
+
+    const left = await luis.api.delete(`/api/documents/${id}/members/${luis.user.id}`);
+    expect(left.status).toBe(204);
+    expect((await luis.api.get(`/api/documents/${id}`)).status).toBe(404);
+  });
+
+  it("crea un enlace revocable, guarda solo el hash y deja entrar con el rol del enlace", async () => {
+    const ana = await account();
+    const luis = await account({ name: "Luis", username: "luis", email: "luis@ejemplo.com" });
+    const pepe = await account({ name: "Pepe", username: "pepe", email: "pepe@ejemplo.com" });
+    const created = await ana.api.post("/api/documents").send({ title: "Guía" });
+    const id = created.body.document.id as string;
+
+    expect((await ana.api.get(`/api/documents/${id}/invite`)).body).toEqual({ invite: null });
+
+    const createdInvite = await ana.api.post(`/api/documents/${id}/invite`).send({ role: "viewer" });
+    expect(createdInvite.status).toBe(201);
+    const token = createdInvite.body.invite.token as string;
+    expect(token).toMatch(/^[A-Za-z0-9_-]{20,128}$/);
+    expect(createdInvite.body.invite.role).toBe("viewer");
+    expect(JSON.stringify(createdInvite.body)).not.toContain(hashToken(token));
+
+    const stored = await prisma.documentInvite.findUnique({ where: { documentId: id } });
+    expect(stored?.tokenHash).toBe(hashToken(token));
+    expect(stored?.tokenHash).not.toBe(token);
+    expect(JSON.stringify(stored)).not.toContain(token);
+
+    const listed = await ana.api.get(`/api/documents/${id}/invite`);
+    expect(listed.body.invite).toEqual({
+      role: "viewer",
+      createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    });
+    expect(JSON.stringify(listed.body)).not.toContain(token);
+
+    const preview = await luis.api.get(`/api/invites/${token}`);
+    expect(preview.status).toBe(200);
+    expect(preview.body.invite).toMatchObject({
+      documentId: id,
+      title: "Guía",
+      role: "viewer",
+      alreadyMember: false,
+      owner: { id: ana.user.id, name: "Ana", username: "ana_dev" },
+    });
+
+    const strangerInvite = await luis.api.post(`/api/documents/${id}/invite`).send({ role: "editor" });
+    expect(strangerInvite.status).toBe(404);
+
+    const joined = await luis.api.post(`/api/invites/${token}`);
+    expect(joined.status).toBe(201);
+    expect(joined.body.document).toMatchObject({ id, title: "Guía", role: "viewer" });
+    expect((await luis.api.get(`/api/documents/${id}`)).body.document.role).toBe("viewer");
+    const viewerInvite = await luis.api.post(`/api/documents/${id}/invite`).send({ role: "editor" });
+    expect(viewerInvite.status).toBe(403);
+
+    const again = await luis.api.post(`/api/invites/${token}`);
+    expect(again.status).toBe(200);
+    expect(again.body.document.role).toBe("viewer");
+
+    const rotated = await ana.api.post(`/api/documents/${id}/invite`).send({ role: "editor" });
+    expect(rotated.status).toBe(201);
+    const nextToken = rotated.body.invite.token as string;
+    expect(nextToken).not.toBe(token);
+    expect((await pepe.api.get(`/api/invites/${token}`)).status).toBe(404);
+    expect((await pepe.api.post(`/api/invites/${token}`)).status).toBe(404);
+
+    const asEditor = await pepe.api.post(`/api/invites/${nextToken}`);
+    expect(asEditor.status).toBe(201);
+    expect(asEditor.body.document.role).toBe("editor");
+
+    const revoked = await ana.api.delete(`/api/documents/${id}/invite`);
+    expect(revoked.status).toBe(204);
+    expect((await ana.api.get(`/api/documents/${id}/invite`)).body).toEqual({ invite: null });
+    const stranger = await account({ name: "Eva", username: "eva", email: "eva@ejemplo.com" });
+    expect((await stranger.api.post(`/api/invites/${nextToken}`)).status).toBe(404);
+    expect((await pepe.api.get(`/api/documents/${id}`)).status).toBe(200);
+  });
 });
+
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}

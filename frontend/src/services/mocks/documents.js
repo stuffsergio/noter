@@ -11,8 +11,30 @@ export function presentDocument(document, { withContent = true, role = "owner", 
   const rest = { ...document, role, shared: Boolean(shared) };
   delete rest.userId;
   if (!withContent) delete rest.content;
-  if (role === "editor") rest.folderId = null;
+  if (role !== "owner") rest.folderId = null;
   return rest;
+}
+
+function memberRole(role) {
+  return role === "viewer" ? "viewer" : "editor";
+}
+
+function isGuest(role) {
+  return role === "editor" || role === "viewer";
+}
+
+async function hashInviteToken(token) {
+  const data = new TextEncoder().encode(token);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function newInviteToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 export function findAccess(db, user, documentId) {
@@ -23,7 +45,7 @@ export function findAccess(db, user, documentId) {
     (item) => item.documentId === documentId && item.userId === user.id,
   );
   if (!member) return null;
-  return { document, role: "editor" };
+  return { document, role: memberRole(member.role) };
 }
 
 export function documentShared(db, documentId) {
@@ -110,7 +132,7 @@ export async function getDocument(id) {
   return {
     document: presentDocument(access.document, {
       role: access.role,
-      shared: access.role === "editor" || documentShared(db, id),
+      shared: isGuest(access.role) || documentShared(db, id),
     }),
   };
 }
@@ -120,6 +142,9 @@ export async function updateDocument(id, data) {
   const db = readDb();
   const user = requireUser(db);
   const access = requireAccess(db, user, id);
+  if (access.role === "viewer") {
+    fail(403, "FORBIDDEN", "Solo lectura: no puedes modificar este documento.");
+  }
   const moving = data.folderId !== undefined || typeof data.position === "number";
   if (access.role !== "owner" && moving) {
     fail(403, "FORBIDDEN", "Solo quien lo creó puede mover el documento.");
@@ -157,6 +182,7 @@ export async function deleteDocument(id) {
   }
   db.documents = db.documents.filter((item) => item.id !== id);
   db.members = (db.members ?? []).filter((item) => item.documentId !== id);
+  db.invites = (db.invites ?? []).filter((item) => item.documentId !== id);
   writeDb(db);
   return null;
 }
@@ -172,7 +198,7 @@ export async function listMembers(documentId) {
     .map((item) => {
       const account = db.users.find((entry) => entry.id === item.userId);
       if (!account) return null;
-      return { user: memberUser(account), role: "editor", createdAt: item.createdAt };
+      return { user: memberUser(account), role: memberRole(item.role), createdAt: item.createdAt };
     })
     .filter(Boolean);
   const members = [];
@@ -198,16 +224,47 @@ export async function addMember(documentId, data) {
     (item) => item.documentId === documentId && item.userId === invitee.id,
   );
   if (already) fail(409, "ALREADY_MEMBER", "Esa persona ya tiene acceso.");
+  const role = data?.role === "viewer" ? "viewer" : "editor";
+  if (data?.role && data.role !== "editor" && data.role !== "viewer") {
+    fail(400, "VALIDATION_ERROR", "El acceso debe ser de editor o de solo lectura.");
+  }
   const createdAt = now();
   db.members.push({
     id: uid(),
     documentId,
     userId: invitee.id,
-    role: "editor",
+    role,
     createdAt,
   });
   writeDb(db);
-  return { member: { user: memberUser(invitee), role: "editor", createdAt } };
+  return { member: { user: memberUser(invitee), role, createdAt } };
+}
+
+export async function updateMember(documentId, userId, data) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const access = requireAccess(db, user, documentId);
+  if (access.role !== "owner") fail(403, "FORBIDDEN", "Solo quien lo creó puede cambiar el acceso.");
+  if (userId === access.document.userId) {
+    fail(400, "VALIDATION_ERROR", "No puedes quitar a quien creó el documento.");
+  }
+  const role = data?.role;
+  if (role !== "editor" && role !== "viewer") {
+    fail(400, "VALIDATION_ERROR", "El acceso debe ser de editor o de solo lectura.");
+  }
+  const member = (db.members ?? []).find((item) => item.documentId === documentId && item.userId === userId);
+  if (!member) fail(404, "NOT_FOUND", "No se ha encontrado el documento.");
+  member.role = role;
+  writeDb(db);
+  const account = db.users.find((item) => item.id === userId);
+  return {
+    member: {
+      user: memberUser(account),
+      role,
+      createdAt: member.createdAt,
+    },
+  };
 }
 
 export async function removeMember(documentId, userId) {
@@ -215,7 +272,7 @@ export async function removeMember(documentId, userId) {
   const db = readDb();
   const user = requireUser(db);
   const access = requireAccess(db, user, documentId);
-  const leaving = userId === user.id && access.role === "editor";
+  const leaving = userId === user.id && isGuest(access.role);
   if (!leaving && access.role !== "owner") {
     fail(403, "FORBIDDEN", "Solo quien lo creó puede compartir.");
   }
@@ -229,4 +286,120 @@ export async function removeMember(documentId, userId) {
   db.members = members;
   writeDb(db);
   return null;
+}
+
+function requireOwner(access) {
+  if (access.role !== "owner") fail(403, "FORBIDDEN", "Solo quien lo creó puede gestionar el enlace.");
+}
+
+export async function getDocumentInvite(documentId) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const access = requireAccess(db, user, documentId);
+  requireOwner(access);
+  const invite = (db.invites ?? []).find((item) => item.documentId === documentId);
+  return {
+    invite: invite ? { role: memberRole(invite.role), createdAt: invite.createdAt } : null,
+  };
+}
+
+export async function createDocumentInvite(documentId, data) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const access = requireAccess(db, user, documentId);
+  requireOwner(access);
+  if (data?.role && data.role !== "editor" && data.role !== "viewer") {
+    fail(400, "VALIDATION_ERROR", "El acceso debe ser de editor o de solo lectura.");
+  }
+  const token = newInviteToken();
+  const tokenHash = await hashInviteToken(token);
+  const existing = (db.invites ?? []).find((item) => item.documentId === documentId);
+  const role = data?.role === "viewer" || data?.role === "editor" ? data.role : existing ? memberRole(existing.role) : "editor";
+  const createdAt = now();
+  db.invites = (db.invites ?? []).filter((item) => item.documentId !== documentId);
+  db.invites.push({ id: uid(), documentId, tokenHash, role, createdAt });
+  writeDb(db);
+  return { invite: { token, role, createdAt } };
+}
+
+export async function updateDocumentInvite(documentId, data) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const access = requireAccess(db, user, documentId);
+  requireOwner(access);
+  const role = data?.role;
+  if (role !== "editor" && role !== "viewer") {
+    fail(400, "VALIDATION_ERROR", "El acceso debe ser de editor o de solo lectura.");
+  }
+  const invite = (db.invites ?? []).find((item) => item.documentId === documentId);
+  if (!invite) fail(404, "NOT_FOUND", "Esta invitación no es válida.");
+  invite.role = role;
+  writeDb(db);
+  return { invite: { role, createdAt: invite.createdAt } };
+}
+
+export async function revokeDocumentInvite(documentId) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const access = requireAccess(db, user, documentId);
+  requireOwner(access);
+  db.invites = (db.invites ?? []).filter((item) => item.documentId !== documentId);
+  writeDb(db);
+  return null;
+}
+
+async function findInvite(db, token) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) {
+    fail(404, "NOT_FOUND", "Esta invitación no es válida.");
+  }
+  const tokenHash = await hashInviteToken(token);
+  const invite = (db.invites ?? []).find((item) => item.tokenHash === tokenHash);
+  if (!invite) fail(404, "NOT_FOUND", "Esta invitación no es válida.");
+  const document = db.documents.find((item) => item.id === invite.documentId);
+  if (!document) fail(404, "NOT_FOUND", "Esta invitación no es válida.");
+  return { invite, document };
+}
+
+export async function getInvite(token) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const { invite, document } = await findInvite(db, token);
+  const owner = db.users.find((item) => item.id === document.userId);
+  const access = findAccess(db, user, document.id);
+  return {
+    invite: {
+      documentId: document.id,
+      title: document.title,
+      role: memberRole(invite.role),
+      owner: owner ? memberUser(owner) : { id: document.userId, name: "Alguien", username: "" },
+      alreadyMember: Boolean(access),
+      currentRole: access?.role ?? null,
+    },
+  };
+}
+
+export async function acceptInvite(token) {
+  await delay();
+  const db = readDb();
+  const user = requireUser(db);
+  const { invite, document } = await findInvite(db, token);
+  const access = findAccess(db, user, document.id);
+  if (access) {
+    return { document: { id: document.id, title: document.title, role: access.role } };
+  }
+  const role = memberRole(invite.role);
+  db.members.push({
+    id: uid(),
+    documentId: document.id,
+    userId: user.id,
+    role,
+    createdAt: now(),
+  });
+  writeDb(db);
+  return { document: { id: document.id, title: document.title, role } };
 }

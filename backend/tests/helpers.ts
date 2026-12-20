@@ -22,6 +22,7 @@ export async function resetDb() {
   try {
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
     for (const table of [
+      "document_invites",
       "document_members",
       "documents",
       "folders",

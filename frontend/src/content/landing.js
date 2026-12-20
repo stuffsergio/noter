@@ -282,7 +282,7 @@ export const landing = {
       },
       {
         question: "¿Puedo escribir con otras personas a la vez?",
-        answer: "Todavía no. La colaboración en tiempo real está en camino y será gratis, como el resto.",
+        answer: "Sí. Puedes compartir un documento y escribir a la vez con otras personas, gratis como el resto.",
       },
       {
         question: "¿Para qué sirve la lista de espera?",

@@ -14,11 +14,13 @@ function emptyDb() {
     folders: [],
     documents: [],
     members: [],
+    invites: [],
   };
 }
 
 function ensureShareFixtures(db) {
   if (!Array.isArray(db.members)) db.members = [];
+  if (!Array.isArray(db.invites)) db.invites = [];
   if (!Array.isArray(db.users)) db.users = [];
   const hasAna = db.users.some((user) => user.username === "ana" || user.email === "ana@noter.dev");
   if (!hasAna) {

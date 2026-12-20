@@ -36,9 +36,15 @@ export function Footer() {
       <div className="relative isolate overflow-hidden rounded-xl bg-accent px-6 pt-10 text-bg sm:px-10">
         <FooterBackground />
         <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-          <nav className="flex gap-6 text-[15px]">
+          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
             <Link to="/docs" className="text-bg/90 hover:text-bg">
               Docs
+            </Link>
+            <Link to="/privacidad" className="text-bg/90 hover:text-bg">
+              Privacidad
+            </Link>
+            <Link to="/terminos" className="text-bg/90 hover:text-bg">
+              Términos
             </Link>
             <a href={githubUrl} target="_blank" rel="noreferrer" className="text-bg/90 hover:text-bg">
               GitHub
