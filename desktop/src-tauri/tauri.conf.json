@@ -6,8 +6,7 @@
   "build": {
     "beforeDevCommand": "node scripts/ensure-frontend-dev.mjs",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "node scripts/build-frontend.mjs",
-    "frontendDist": "../frontend/dist"
+    "frontendDist": "../sin-conexion"
   },
   "app": {
     "windows": [

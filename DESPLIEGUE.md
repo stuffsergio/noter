@@ -1,6 +1,6 @@
 # Despliegue en un VPS
 
-Esto publica noter con Docker: MySQL, la API y el frontend. Nginx Proxy Manager pone el dominio y el HTTPS delante. La app de escritorio no forma parte de este despliegue.
+Esto publica noter con Docker: MySQL, la API y el frontend. Nginx Proxy Manager pone el dominio y el HTTPS delante. La app de escritorio no forma parte de este despliegue: su ventana carga esta web publicada y el instalador se genera aparte (ver `desktop/README.md`).
 
 Hace falta un dominio apuntando al VPS, Docker y Nginx Proxy Manager.
 

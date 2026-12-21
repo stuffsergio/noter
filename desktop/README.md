@@ -32,11 +32,17 @@ La ventana carga `http://localhost:5173`, el mismo origen que el navegador. Así
 
 ## Instalador de Windows
 
-Con la API y el resto del entorno listos para producción:
+La app instalada no lleva la web dentro: su ventana carga la web publicada, **https://noter.sergio-dev.com**. Así comparte origen con la API (cookies y `/api` funcionan igual que en el navegador, sin tocar el backend) y se actualiza sola cada vez que se despliega la web. Necesita internet, como noter.
 
 ```powershell
 cd desktop
-npm run tauri build
+npm run build
 ```
 
-Ese comando construye `frontend/dist`, lo empaqueta y genera el instalador NSIS en `desktop/src-tauri/target/release/bundle/nsis/`.
+Genera el instalador NSIS en `desktop/src-tauri/target/release/bundle/nsis/` (`noter_<versión>_x64-setup.exe`). Ese archivo es lo que se reparte, por ejemplo en las Releases de GitHub. Si el equipo no tiene WebView2, el instalador lo descarga.
+
+- La dirección de producción está en `src-tauri/tauri.prod.conf.json`. `npm run build` la aplica encima de `tauri.conf.json`; `npm run tauri dev` no la usa y sigue cargando `http://localhost:5173`.
+- Si cambia el dominio, cambia esa línea y genera un instalador nuevo. Para cambios de la web no hace falta: basta con desplegarla.
+- `sin-conexion/` existe porque Tauri pide una carpeta de archivos propios para compilar; la ventana no la muestra.
+- La web remota no recibe permisos de Tauri (las capacidades de `capabilities/` solo valen para los archivos propios de la app), así que solo puede hacer lo mismo que en un navegador.
+- Cuando cambie lo que hace la app, sube `version` en `src-tauri/tauri.conf.json` y `package.json` antes de generar el instalador.
