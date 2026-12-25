@@ -454,6 +454,13 @@ dialog.modal-pop[data-entered="true"]::backdrop {
   color: var(--color-danger);
 }
 
+/* PixilUI: icono de búsqueda del explorador del editor (contenedor pxi-search-host). */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.pxi-search-host:hover, .pxi-search-host:focus-within) .pxi-file-search .l {
+    animation: pxi-file-search-l 0.95s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .editor-motion {
     transition: none !important;

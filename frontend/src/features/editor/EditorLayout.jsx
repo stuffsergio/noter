@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useLenis } from "lenis/react";
 import { useNavigate, useParams } from "react-router-dom";
-import { FilePlusIcon } from "@/components/icons/Icons";
+import { FilePlusIcon } from "@/components/icons/editor/EditorIcons";
+import { withPxiClick } from "@/components/icons/animated/pxiPlay";
 import { Button } from "@/components/ui/Button";
 import { Keycap } from "@/components/ui/Keycap";
 import { SHEET } from "@/components/ui/surface";
@@ -44,7 +45,7 @@ function EmptyStage() {
           type="button"
           aria-label="Nuevo documento"
           className="mt-6 inline-grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06] md:hidden"
-          onClick={() => ui.createItem("document")}
+          onClick={withPxiClick(() => ui.createItem("document"))}
         >
           <FilePlusIcon className="size-5" />
         </button>
