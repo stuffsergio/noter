@@ -266,6 +266,7 @@ Un archivo por recurso en `src/services/api/`. Cada función corresponde exactam
 - `users.js`: `updateMe(data)`, `checkUsername(username)`, `deleteMe(confirmation)`
 - `tree.js`: `getTree()`, `createFolder(data)`, `updateFolder(id, data)`, `deleteFolder(id)`
 - `documents.js`: `createDocument(data)`, `getDocument(id)`, `updateDocument(id, data)`, `deleteDocument(id)`
+- `export.js`: `exportDocumentMarkdown(id, content?)`, `exportAllMarkdownZip()` (descargan blob + nombre de archivo)
 
 ### 7.3 Mocks
 

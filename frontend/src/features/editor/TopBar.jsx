@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MoreHorizontalIcon, SidebarIcon, SidebarLeftIcon, UsersIcon } from "@/components/icons/Icons";
-import { CheckIcon, EditIcon, LockIcon } from "@/components/icons/editor/EditorIcons";
+import { CheckIcon, DownloadIcon, EditIcon, LockIcon } from "@/components/icons/editor/EditorIcons";
 import { withPxiClick } from "@/components/icons/animated/pxiPlay";
 import { Button } from "@/components/ui/Button";
 import { Loader } from "@/components/ui/Loader";
@@ -12,7 +12,9 @@ import { WaveLink } from "@/components/ui/WaveText";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
 import { listMembers } from "@/services";
+import { useToast } from "@/hooks/useToast";
 import { closeTab, saveNow } from "./autosave";
+import { downloadDocumentMarkdown } from "./export-markdown";
 import { getBridge } from "./editor-bridge";
 import { modShortcut } from "./platform";
 import { canEditRole, isOwnerRole, roleLabel } from "./access";
@@ -175,6 +177,8 @@ export function TopBar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const push = useToast();
   const [peopleRevision, setPeopleRevision] = useState(0);
   const shareId = activeDocument?.id ?? null;
   const [trackedShareId, setTrackedShareId] = useState(shareId);
@@ -223,6 +227,25 @@ export function TopBar() {
     revealDocument(activeDocument.id);
     ui.setRename({ type: "document", id: activeDocument.id });
     useEditorStore.getState().setSidebarOpen(true);
+  }
+
+  async function exportMarkdown(closeMenu = false) {
+    if (!activeDocument || exporting) return;
+    if (closeMenu) setMoreOpen(false);
+    setExporting(true);
+    try {
+      await downloadDocumentMarkdown(activeDocument.id, activeDocument.title);
+    } catch (error) {
+      push({
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "No se ha podido exportar la nota.",
+        variant: "error",
+      });
+    } finally {
+      setExporting(false);
+    }
   }
 
   async function signOut(close) {
@@ -276,6 +299,19 @@ export function TopBar() {
         <SaveStatus status={status} onRetry={() => activeTabId && saveNow(activeTabId)} />
       </div>
       {activeDocument ? <DocumentPeople documentId={activeDocument.id} members={members} selfId={user?.id} /> : null}
+      {activeDocument ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="hidden h-8 shrink-0 gap-1.5 pr-3 pl-3 md:inline-flex"
+          disabled={exporting}
+          title="Descargar esta nota en Markdown"
+          onClick={withPxiClick(() => exportMarkdown())}
+        >
+          <DownloadIcon className="size-4" />
+          Exportar
+        </Button>
+      ) : null}
       {activeDocument ? (
         // Candado si solo tienes acceso tú; dos personas si el documento está compartido con alguien más.
         <Button
@@ -399,6 +435,17 @@ export function TopBar() {
                   }}
                 >
                   Compartir
+                </button>
+              ) : null}
+              {activeDocument ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={moreItemClass}
+                  disabled={exporting}
+                  onClick={() => exportMarkdown(true)}
+                >
+                  Exportar Markdown
                 </button>
               ) : null}
               {canRename ? (

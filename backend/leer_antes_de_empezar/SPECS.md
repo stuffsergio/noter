@@ -344,6 +344,26 @@ El usuario que se devuelve en estas rutas es `{ "id", "name", "username" }`. Nun
 - Quien no tiene acceso, el documento no existe, o ese usuario no es editor: `404 NOT_FOUND`, `"No se ha encontrado el documento."`.
 - Quitar al dueño: `400 VALIDATION_ERROR`, `"No puedes quitar a quien creó el documento."`. No hay fila de dueño que borrar.
 
+### 4.7 Exportación Markdown (requieren sesión)
+
+**`POST /api/documents/:id/export/markdown`**
+
+- Cuerpo opcional: `{ "content": <JSON TipTap doc> }`. Si viene `content`, se usa para la exportación (contenido del editor abierto). Si no, el servidor usa el JSON guardado o el estado Yjs del documento.
+- Límite de cuerpo: 1 MB (igual que `PATCH /api/documents/:id`).
+- Respuestas:
+  - `200`, `Content-Type: text/markdown; charset=utf-8`, cabecera `Content-Disposition: attachment; filename="…md"`, cuerpo en Markdown.
+  - `400 VALIDATION_ERROR` si `content` no es un documento TipTap válido.
+  - `404 NOT_FOUND`, `"No se ha encontrado el documento."`, si no hay acceso.
+
+**`GET /api/export/markdown`**
+
+- Devuelve un `.zip` con un `.md` por documento al que el usuario tiene acceso.
+- Las notas propias respetan la estructura de carpetas del usuario en el zip.
+- Las notas compartidas con el usuario (donde no es dueño) van en la carpeta `Compartidos conmigo/`.
+- Respuestas:
+  - `200`, `Content-Type: application/zip`, `Content-Disposition: attachment; filename="noter-export-YYYY-MM-DD.zip"`.
+  - `404 NOT_FOUND`, `"No hay notas para exportar."`, si no tiene ningún documento accesible.
+
 ---
 
 ## 5. Modelo de datos

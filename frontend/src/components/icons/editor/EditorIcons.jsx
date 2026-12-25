@@ -40,6 +40,15 @@ export function FolderPlusIcon(props) {
   return <IconFolderAdd {...props} />;
 }
 
+export function DownloadIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v10.5M17.25 9.75 12 15 6.75 9.75" />
+      <path strokeLinecap="round" d="M5.25 19.5h13.5" />
+    </svg>
+  );
+}
+
 /** Carpeta en el árbol: folders (cerrada) u folder-open (expandida). */
 export function FolderIcon({ open = false, ...props }) {
   const Icon = open ? IconFolderOpen : IconFolders;

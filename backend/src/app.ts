@@ -9,6 +9,7 @@ import { authRoutes } from "./routes/auth.js";
 import { documentRoutes } from "./routes/documents.js";
 import { folderRoutes } from "./routes/folders.js";
 import { healthRoutes } from "./routes/health.js";
+import { exportRoutes } from "./routes/export.js";
 import { searchRoutes } from "./routes/search.js";
 import { treeRoutes } from "./routes/tree.js";
 import { userRoutes } from "./routes/users.js";
@@ -108,6 +109,7 @@ export async function buildApp() {
       await api.register(treeRoutes);
       await api.register(folderRoutes);
       await api.register(documentRoutes);
+      await api.register(exportRoutes);
       await api.register(searchRoutes);
     },
     { prefix: "/api" },
