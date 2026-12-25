@@ -358,6 +358,12 @@ El usuario que se devuelve en estas rutas es `{ "id", "name", "username" }`. Nun
 **`GET /api/export/markdown`**
 
 - Devuelve un `.zip` con un `.md` por documento al que el usuario tiene acceso.
+
+**`POST /api/export/markdown`** (mismo zip; cuerpo opcional)
+
+- Cuerpo JSON opcional: `{ "contentByDocumentId": { "<uuid>": { tipo: "doc", … } } }`.
+- Si el cliente envía contenido TipTap para un documento abierto, se usa en lugar del valor persistido (p. ej. antes de una descarga ZIP con pestañas sin guardar).
+- `GET` sin cuerpo sigue disponible; equivale a `POST` sin `contentByDocumentId`.
 - Las notas propias respetan la estructura de carpetas del usuario en el zip.
 - Las notas compartidas con el usuario (donde no es dueño) van en la carpeta `Compartidos conmigo/`.
 - Respuestas:

@@ -1,6 +1,7 @@
 import { exportAllMarkdownZip, exportDocumentMarkdown } from "@/services";
 import { saveNow } from "./autosave";
 import { getBridge } from "./editor-bridge";
+import { useEditorStore } from "./store";
 
 function safeStem(title) {
   const invalid = /[<>:"/\\|?*]/g;
@@ -33,7 +34,18 @@ export async function downloadDocumentMarkdown(documentId, title) {
 }
 
 export async function downloadAllMarkdownZip() {
-  const { blob, filename } = await exportAllMarkdownZip();
+  const { openTabs } = useEditorStore.getState();
+  const contentByDocumentId = {};
+  for (const tabId of openTabs) {
+    if (typeof tabId !== "string" || tabId.startsWith("tmp:")) continue;
+    const bridge = getBridge(tabId);
+    if (!bridge?.editor) continue;
+    await saveNow(tabId);
+    contentByDocumentId[tabId] = bridge.editor.getJSON();
+  }
+  const { blob, filename } = await exportAllMarkdownZip(
+    Object.keys(contentByDocumentId).length ? contentByDocumentId : undefined,
+  );
   downloadBlob(
     blob,
     filename ?? `noter-export-${new Date().toISOString().slice(0, 10)}.zip`,

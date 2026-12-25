@@ -47,12 +47,18 @@ export async function exportDocumentMarkdown(documentId, content) {
   };
 }
 
-export async function exportAllMarkdownZip() {
+export async function exportAllMarkdownZip(contentByDocumentId) {
+  const body =
+    contentByDocumentId && Object.keys(contentByDocumentId).length > 0
+      ? { contentByDocumentId }
+      : undefined;
   let response;
   try {
     response = await fetch(`${baseUrl}/export/markdown`, {
-      method: "GET",
+      method: body ? "POST" : "GET",
       credentials: "include",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError(0, "NETWORK_ERROR", "No se ha podido conectar.");

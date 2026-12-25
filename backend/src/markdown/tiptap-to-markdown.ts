@@ -8,16 +8,131 @@ type JsonNode = {
 
 const MARK_ORDER = ["link", "bold", "italic", "strike", "underline", "code"];
 
-function escapeInlinePlain(text: string, atLineStart: boolean) {
-  let out = text.replace(/</g, "\\<");
-  if (atLineStart) {
-    out = out.replace(/^(#{1,6})(?=\s)/, "\\$1");
-    out = out.replace(/^(\d{1,9})([.)])(?=\s)/, "\\$1\\$2");
-    out = out.replace(/^([-*+])(?=\s)/, "\\$1");
+function isWordChar(char: string) {
+  return /[A-Za-z0-9_]/.test(char);
+}
+
+function escapeInlinePlainLine(line: string, atLineStart: boolean) {
+  let out = "";
+  let lineStart = atLineStart;
+  for (let i = 0; i < line.length; i += 1) {
+    if (lineStart) {
+      const rest = line.slice(i);
+      const heading = rest.match(/^(#{1,6})(?=\s)/);
+      if (heading) {
+        out += `\\${heading[1]}`;
+        i += heading[1]!.length - 1;
+        lineStart = false;
+        continue;
+      }
+      const ordered = rest.match(/^(\d{1,9})([.)])(?=\s)/);
+      if (ordered) {
+        out += `${ordered[1]}\\${ordered[2]}`;
+        i += ordered[0]!.length - 1;
+        lineStart = false;
+        continue;
+      }
+      if (rest.startsWith(">")) {
+        out += "\\>";
+        lineStart = false;
+        continue;
+      }
+      if (/^(-{3,}|_{3,}|\*{3,})$/.test(rest)) {
+        out += `\\${rest}`;
+        break;
+      }
+      if (rest.startsWith("```")) {
+        out += "\\`\\`\\`";
+        i += 2;
+        lineStart = false;
+        continue;
+      }
+      if (/^[-*+](?=\s)/.test(rest)) {
+        out += `\\${rest[0]}`;
+        lineStart = false;
+        continue;
+      }
+      lineStart = false;
+    }
+
+    const char = line[i]!;
+    const prev = i > 0 ? line[i - 1]! : " ";
+    const next = i + 1 < line.length ? line[i + 1]! : " ";
+
+    if (char === "&" && /^&(?:#?\w+);/.test(line.slice(i))) {
+      out += "\\&";
+      continue;
+    }
+
+    if (char === "\\") {
+      const after = line[i + 1];
+      if (after && /[\\`*_{}[\]()#+\-.!>|~]/.test(after)) {
+        out += "\\\\";
+        continue;
+      }
+      out += char;
+      continue;
+    }
+
+    if (char === "<") {
+      out += "\\<";
+      continue;
+    }
+
+    if (char === ">" && prev === "/") {
+      out += "\\>";
+      continue;
+    }
+
+    if (char === "[" && next !== "]") {
+      out += "\\[";
+      continue;
+    }
+
+    if (char === "(" && prev === "]") {
+      out += "\\(";
+      continue;
+    }
+
+    if (char === "`") {
+      out += "\\`";
+      continue;
+    }
+
+    if (char === "~" && next === "~") {
+      out += "\\~\\~";
+      i += 1;
+      continue;
+    }
+
+    if (char === "*") {
+      const flanking = (prev !== " " && prev !== "\n") || (next !== " " && next !== "\n");
+      if (flanking) out += "\\*";
+      else out += char;
+      continue;
+    }
+
+    if (char === "_") {
+      if (isWordChar(prev) && isWordChar(next)) {
+        out += char;
+        continue;
+      }
+      const flanking = prev !== " " && next !== " ";
+      if (flanking) out += "\\_";
+      else out += char;
+      continue;
+    }
+
+    out += char;
   }
-  out = out.replace(/(?<!\\)(\*|_)(?=\S)/g, "\\$1");
-  out = out.replace(/(?<=\S)(\*|_)(?!\\)/g, "\\$1");
   return out;
+}
+
+function escapeInlinePlain(text: string, atLineStart: boolean) {
+  const parts = text.split("\n");
+  return parts
+    .map((line, index) => escapeInlinePlainLine(line, atLineStart && index === 0))
+    .join("\n");
 }
 
 function inlineCodeFence(text: string) {
@@ -26,7 +141,19 @@ function inlineCodeFence(text: string) {
   return fence;
 }
 
-function wrapMarks(text: string, marks: JsonNode["marks"], atLineStart: boolean) {
+function formatLink(text: string, href: string) {
+  const label = text.replace(/\\/g, "\\\\").replace(/\[/g, "\\[").replace(/\]/g, "\\]");
+  const url = href.trim();
+  const wrapped = /[()\s]/.test(url) ? `<${url}>` : url;
+  return `[${label}](${wrapped})`;
+}
+
+function wrapMarks(
+  text: string,
+  marks: JsonNode["marks"],
+  atLineStart: boolean,
+  nextText: string,
+) {
   if (!marks?.length) return escapeInlinePlain(text, atLineStart);
   const leading = text.match(/^\s*/)?.[0] ?? "";
   const trailing = text.match(/\s*$/)?.[0] ?? "";
@@ -36,34 +163,52 @@ function wrapMarks(text: string, marks: JsonNode["marks"], atLineStart: boolean)
   const sorted = [...marks].sort(
     (left, right) => MARK_ORDER.indexOf(right.type) - MARK_ORDER.indexOf(left.type),
   );
+  const stickyBold =
+    marks.some((mark) => mark.type === "bold") &&
+    /[:;!?]$/.test(core) &&
+    nextText &&
+    /^[A-Za-z0-9]/.test(nextText.trimStart());
+
+  const hasLink = marks.some((mark) => mark.type === "link");
   let out = core;
-  if (!marks.some((mark) => mark.type === "code")) {
+  if (!marks.some((mark) => mark.type === "code") && !hasLink) {
     out = escapeInlinePlain(out, atLineStart && !leading);
   }
   for (const mark of sorted) {
-    if (mark.type === "bold") out = `**${out}**`;
-    else if (mark.type === "italic") out = `*${out}*`;
+    if (mark.type === "bold") {
+      out = stickyBold ? `<strong>${out}</strong>` : `**${out}**`;
+    } else if (mark.type === "italic") out = `*${out}*`;
     else if (mark.type === "strike") out = `~~${out}~~`;
     else if (mark.type === "underline") out = `<u>${out}</u>`;
     else if (mark.type === "code") {
       const fence = inlineCodeFence(out);
       out = `${fence}${out}${fence}`;
     } else if (mark.type === "link") {
-      const href = String(mark.attrs?.href ?? "");
-      const safeHref = href.replace(/[()]/g, "\\$&");
-      out = `[${out}](${safeHref})`;
+      out = formatLink(out, String(mark.attrs?.href ?? ""));
     }
   }
   return `${leading}${out}${trailing}`;
+}
+
+function peekNextText(nodes: JsonNode[] | undefined, fromIndex: number) {
+  for (let i = fromIndex; i < (nodes?.length ?? 0); i += 1) {
+    const node = nodes![i]!;
+    if (node.type === "text" && node.text) return node.text;
+    if (node.type === "hardBreak") return "\n";
+  }
+  return "";
 }
 
 function renderInline(nodes: JsonNode[] | undefined, atLineStart = true) {
   if (!nodes?.length) return "";
   const parts: string[] = [];
   let lineStart = atLineStart;
-  for (const node of nodes) {
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes[index]!;
     if (node.type === "text" && typeof node.text === "string") {
-      parts.push(wrapMarks(node.text, node.marks, lineStart));
+      parts.push(
+        wrapMarks(node.text, node.marks, lineStart, peekNextText(nodes, index + 1)),
+      );
       lineStart = false;
     } else if (node.type === "hardBreak") {
       parts.push("  \n");
@@ -113,14 +258,20 @@ function renderBlockquoteChildren(nodes: JsonNode[] | undefined) {
   return blocks.map(prefixBlockquote).join("\n>\n");
 }
 
+function listIndents(marker: string) {
+  if (marker.startsWith("- [")) return { content: 2, nested: 2 };
+  return { content: marker.length, nested: marker.length };
+}
+
 function listItemBody(node: JsonNode, marker: string) {
-  const width = marker.length;
-  const blocks: string[] = [];
+  const { content: contentIndent, nested: nestedIndent } = listIndents(marker);
+  const paragraphs: string[] = [];
   const nested: JsonNode[] = [];
+  const blocks: string[] = [];
 
   for (const child of node.content ?? []) {
-    if (child.type === "paragraph" || child.type === "heading") {
-      blocks.push(renderInline(child.content));
+    if (child.type === "paragraph") {
+      paragraphs.push(renderInline(child.content));
     } else if (
       child.type === "bulletList" ||
       child.type === "orderedList" ||
@@ -134,16 +285,20 @@ function listItemBody(node: JsonNode, marker: string) {
   }
 
   const lines: string[] = [];
-  const first = blocks.shift() ?? "";
+  const first = paragraphs.shift() ?? "";
   lines.push(`${marker}${first}`);
+  for (const paragraph of paragraphs) {
+    lines.push("");
+    lines.push(indentEveryLine(paragraph, contentIndent));
+  }
   for (const block of blocks) {
-    lines.push(indentEveryLine(block, width));
+    lines.push(indentEveryLine(block, contentIndent));
   }
   const body = lines.join("\n");
 
   const nestedMd = nested.map((child) => renderNode(child)).filter(Boolean).join("\n");
   if (!nestedMd) return body;
-  return `${body}\n${indentEveryLine(nestedMd, width)}`;
+  return `${body}\n${indentEveryLine(nestedMd, nestedIndent)}`;
 }
 
 function renderListItems(
@@ -152,7 +307,7 @@ function renderListItems(
 ) {
   return items
     .map((item, index) => listItemBody(item, markerForIndex(index)))
-  .filter(Boolean)
+    .filter(Boolean)
     .join("\n");
 }
 

@@ -99,4 +99,33 @@ describe("exportación markdown", () => {
     expect(empty.status).toBe(404);
     expect(empty.body.error.message).toBe("No hay notas para exportar.");
   });
+
+  it("POST zip respeta contentByDocumentId para notas abiertas", async () => {
+    const api = await account("override");
+    const created = await api.post("/api/documents").send({ title: "Override" });
+    const id = created.body.document.id as string;
+    const zip = await api
+      .post("/api/export/markdown")
+      .send({
+        contentByDocumentId: {
+          [id]: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "Contenido del editor abierto" }],
+              },
+            ],
+          },
+        },
+      })
+      .responseType("blob")
+      .buffer(true);
+    expect(zip.status).toBe(200);
+    const directory = await unzipper.Open.buffer(zip.body as Buffer);
+    const file = directory.files.find((entry: { path: string }) => entry.path === "Override.md");
+    expect(file).toBeTruthy();
+    const text = (await file!.buffer()).toString("utf8");
+    expect(text).toContain("Contenido del editor abierto");
+  });
 });
