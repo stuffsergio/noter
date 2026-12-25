@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  CheckIcon,
-  EditIcon,
-  LockIcon,
-  MoreHorizontalIcon,
-  SidebarIcon,
-  SidebarLeftIcon,
-  UsersIcon,
-} from "@/components/icons/Icons";
+import { MoreHorizontalIcon, SidebarIcon, SidebarLeftIcon, UsersIcon } from "@/components/icons/Icons";
+import { CheckIcon, EditIcon, LockIcon } from "@/components/icons/editor/EditorIcons";
+import { withPxiClick } from "@/components/icons/animated/pxiPlay";
 import { Button } from "@/components/ui/Button";
 import { Loader } from "@/components/ui/Loader";
 import { FLOATING } from "@/components/ui/surface";
@@ -152,7 +146,7 @@ function SaveStatus({ status, onRetry }) {
   }
   if (status === "saved") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-sm text-muted">
+      <span className="inline-flex items-center gap-1.5 text-sm text-muted" data-pxi>
         <CheckIcon className="size-3.5" />
         Guardado
       </span>
@@ -289,7 +283,7 @@ export function TopBar() {
           className="hidden h-8 shrink-0 gap-1.5 pr-4 pl-3 md:inline-flex"
           aria-haspopup="dialog"
           title={shared ? "Compartido con otras personas" : "Privado: solo tienes acceso tú"}
-          onClick={() => setShareOpen(true)}
+          onClick={withPxiClick(() => setShareOpen(true))}
         >
           {shared ? <UsersIcon className="size-4" /> : <LockIcon className="size-4" />}
           Compartir
@@ -340,7 +334,7 @@ export function TopBar() {
           aria-label="Editar"
           disabled={!editorReady}
           className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06] disabled:opacity-40"
-          onClick={focusEditor}
+          onClick={withPxiClick(focusEditor)}
         >
           <EditIcon className="size-5" />
         </button>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronIcon, FileIcon, FolderIcon } from "@/components/icons/Icons";
+import { ChevronIcon } from "@/components/icons/Icons";
+import { FileIcon, FolderIcon } from "@/components/icons/editor/EditorIcons";
+import { playPxiAnimation } from "@/components/icons/animated/pxiPlay";
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
 import { Input } from "@/components/ui/Input";
 import { RAISED } from "@/components/ui/surface";
@@ -201,8 +203,10 @@ export function FileTree() {
                 aria-selected={selected}
                 data-tree-item
                 draggable={!folder.id.startsWith("tmp:") && !renaming(folder, "folder")}
+                data-pxi
                 className={rowClass(false, selected, hint?.key, folder.id)}
                 style={{ paddingLeft: level * 12 + 4 }}
+                onClickCapture={(event) => playPxiAnimation(event.currentTarget)}
                 onContextMenu={(event) => folderMenu(event, folder)}
                 onDragStart={(event) => startDrag(event, "folder", folder.id)}
                 onDragOver={(event) => {
@@ -244,7 +248,7 @@ export function FileTree() {
                 >
                   <ChevronIcon className={cn("size-3.5 transition-transform duration-150", openFolder && "rotate-90")} />
                 </button>
-                <FolderIcon className="size-4 shrink-0 text-muted" />
+                <FolderIcon open={openFolder} className="size-4 shrink-0 text-muted" />
                 {renaming(folder, "folder") ? (
                   <InlineRename
                     value={folder.name}
@@ -278,8 +282,10 @@ export function FileTree() {
               aria-selected={active}
               data-tree-item
               draggable={!document.id.startsWith("tmp:") && !renaming(document, "document")}
+              data-pxi
               className={rowClass(active, false, hint?.key, document.id)}
               style={{ paddingLeft: level * 12 + 28 }}
+              onClickCapture={(event) => playPxiAnimation(event.currentTarget)}
               onContextMenu={(event) => documentMenu(event, document)}
               onDragStart={(event) => startDrag(event, "document", document.id)}
               onDragOver={(event) => {
@@ -360,8 +366,10 @@ export function FileTree() {
                 role="treeitem"
                 aria-selected={active}
                 data-tree-item
+                data-pxi
                 className={rowClass(active, false, null, document.id)}
                 style={{ paddingLeft: 28 }}
+                onClickCapture={(event) => playPxiAnimation(event.currentTarget)}
                 onContextMenu={(event) => documentMenu(event, document)}
               >
                 <FileIcon className="size-4 shrink-0 text-muted" />

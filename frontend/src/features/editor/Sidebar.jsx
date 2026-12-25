@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronIcon, FileIcon, FilePlusIcon, FolderIcon, FolderPlusIcon, SearchIcon, SettingsIcon } from "@/components/icons/Icons";
+import { ChevronIcon, SettingsIcon } from "@/components/icons/Icons";
+import {
+  FilePlusIcon,
+  FileSearchIcon,
+  FolderPlusIcon,
+} from "@/components/icons/editor/EditorIcons";
+import { withPxiClick } from "@/components/icons/animated/pxiPlay";
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -21,7 +27,7 @@ function IconButton({ label, onClick, children }) {
       aria-label={label}
       title={label}
       className="grid size-8 place-items-center rounded-full text-ink/70 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-ink"
-      onClick={onClick}
+      onClick={withPxiClick(onClick)}
     >
       {children}
     </button>
@@ -77,8 +83,12 @@ function HiddenDocuments() {
 
 function NoteSearch({ query, onQueryChange }) {
   return (
-    <div className="relative shrink-0 px-3 pt-2 pb-1 md:pt-1">
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-6 size-3.5 -translate-y-1/2 text-muted md:top-[calc(50%-2px)]" />
+    <div
+      className="pxi-search-host relative shrink-0 px-3 pt-2 pb-1 md:pt-1"
+      data-pxi
+      onPointerDown={withPxiClick()}
+    >
+      <FileSearchIcon className="pointer-events-none absolute top-1/2 left-6 size-3.5 -translate-y-1/2 text-muted md:top-[calc(50%-2px)]" />
       <input
         type="search"
         value={query}
@@ -210,10 +220,10 @@ export function Sidebar({ mobile, open }) {
           <p className="text-[13px] text-muted">Archivos</p>
           <div className="flex items-center">
             <IconButton label="Nuevo documento" onClick={() => ui.createItem("document")}>
-              <FileIcon className="size-4" />
+              <FilePlusIcon className="size-4" />
             </IconButton>
             <IconButton label="Nueva carpeta" onClick={() => ui.createItem("folder")}>
-              <FolderIcon className="size-4" />
+              <FolderPlusIcon className="size-4" />
             </IconButton>
           </div>
         </div>
@@ -266,7 +276,7 @@ export function Sidebar({ mobile, open }) {
                 type="button"
                 aria-label="Nuevo documento"
                 className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06]"
-                onClick={() => ui.createItem("document")}
+                onClick={withPxiClick(() => ui.createItem("document"))}
               >
                 <FilePlusIcon className="size-5" />
               </button>
@@ -274,7 +284,7 @@ export function Sidebar({ mobile, open }) {
                 type="button"
                 aria-label="Nueva carpeta"
                 className="grid size-11 place-items-center rounded-full text-ink hover:bg-ink/[0.06]"
-                onClick={() => ui.createItem("folder")}
+                onClick={withPxiClick(() => ui.createItem("folder"))}
               >
                 <FolderPlusIcon className="size-5" />
               </button>
