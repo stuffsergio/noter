@@ -4,6 +4,7 @@ import usoBasico from "./uso-basico.md?raw";
 import compartir from "./compartir.md?raw";
 import comandosExtendidos from "./comandos-extendidos.md?raw";
 import menuContextual from "./menu-contextual.md?raw";
+import exportar from "./exportar.md?raw";
 
 // Grupos del índice, en orden. Cada página dice a qué grupo pertenece.
 export const docsGroups = [
@@ -19,6 +20,7 @@ export const docsPages = [
   { slug: "uso-basico", title: "Uso básico", group: "empezar", body: usoBasico },
   { slug: "comandos-extendidos", title: "Comandos extendidos", group: "editor", body: comandosExtendidos },
   { slug: "menu-contextual", title: "Menú contextual", group: "editor", body: menuContextual },
+  { slug: "exportar", title: "Exportar notas", group: "editor", body: exportar },
   { slug: "compartir", title: "Compartir", group: "colaborar", body: compartir },
 ];
 

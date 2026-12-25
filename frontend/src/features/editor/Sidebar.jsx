@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronIcon, SettingsIcon } from "@/components/icons/Icons";
 import {
+  DownloadIcon,
   FilePlusIcon,
   FileSearchIcon,
   FolderPlusIcon,
@@ -12,6 +13,8 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/useToast";
+import { downloadAllMarkdownZip } from "./export-markdown";
 import { cn } from "@/lib/cn";
 import { searchDocuments } from "@/services";
 import { FileTree } from "./FileTree";
@@ -189,6 +192,8 @@ function ProfileRow() {
 }
 
 export function Sidebar({ mobile, open }) {
+  const push = useToast();
+  const [exportingAll, setExportingAll] = useState(false);
   const treeStatus = useEditorStore((state) => state.treeStatus);
   const total = useEditorStore(
     (state) => state.tree.folders.length + state.tree.documents.length,
@@ -197,6 +202,21 @@ export function Sidebar({ mobile, open }) {
   const { open: openMenu } = useContextMenu();
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
+
+  async function exportAll() {
+    if (exportingAll) return;
+    setExportingAll(true);
+    try {
+      await downloadAllMarkdownZip();
+    } catch (error) {
+      push({
+        message: error?.message ?? "No se ha podido exportar las notas.",
+        variant: "error",
+      });
+    } finally {
+      setExportingAll(false);
+    }
+  }
 
   if (mobile && !open) return null;
 
@@ -224,6 +244,12 @@ export function Sidebar({ mobile, open }) {
             </IconButton>
             <IconButton label="Nueva carpeta" onClick={() => ui.createItem("folder")}>
               <FolderPlusIcon className="size-4" />
+            </IconButton>
+            <IconButton
+              label="Exportar todas las notas"
+              onClick={exportAll}
+            >
+              <DownloadIcon className={cn("size-4", exportingAll && "opacity-40")} />
             </IconButton>
           </div>
         </div>

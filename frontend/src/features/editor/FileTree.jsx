@@ -5,7 +5,9 @@ import { playPxiAnimation } from "@/components/icons/animated/pxiPlay";
 import { useContextMenu } from "@/components/context-menu/useContextMenu";
 import { Input } from "@/components/ui/Input";
 import { RAISED } from "@/components/ui/surface";
+import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/cn";
+import { downloadDocumentMarkdown } from "./export-markdown";
 import { clearDragSession, getDragSession, setDragSession } from "./drag";
 import { canEditRole, isGuestRole } from "./access";
 import { useEditorStore } from "./store";
@@ -73,6 +75,7 @@ function ownedTreeOf(tree) {
 }
 
 export function FileTree() {
+  const push = useToast();
   const tree = useEditorStore((state) => state.tree);
   const expandedFolderIds = useEditorStore((state) => state.expandedFolderIds);
   const activeTabId = useEditorStore((state) => state.activeTabId);
@@ -157,6 +160,19 @@ export function FileTree() {
     const shared = isGuestRole(document.role);
     open(event, [
       { label: "Abrir", onSelect: () => ui.openDocument(document.id) },
+      {
+        label: "Exportar Markdown",
+        onSelect: async () => {
+          try {
+            await downloadDocumentMarkdown(document.id, document.title);
+          } catch (error) {
+            push({
+              message: error?.message ?? "No se ha podido exportar la nota.",
+              variant: "error",
+            });
+          }
+        },
+      },
       ...(canEditRole(document.role)
         ? [{ label: "Renombrar", onSelect: () => ui.setRename({ type: "document", id: document.id }) }]
         : []),

@@ -28,6 +28,7 @@ async function testDatabaseIsReady() {
       password: "noter",
       database: "noter_test",
       connectTimeout: 2000,
+      allowPublicKeyRetrieval: true,
     });
     await connection.query("SELECT 1");
     await connection.end();

@@ -107,6 +107,22 @@ export function markDirty(id) {
   timers.set(id, timer);
 }
 
+export function isLiveDocument(id) {
+  return live.has(id);
+}
+
+export async function waitForSaveSettled(id, timeoutMs = 20_000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const status = useEditorStore.getState().saveStatus[id] ?? "saved";
+    if (status === "saved") return true;
+    if (status === "error") return false;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  const final = useEditorStore.getState().saveStatus[id];
+  return final === "saved";
+}
+
 export function saveNow(id) {
   if (!id || id.startsWith("tmp:")) return Promise.resolve(false);
   if (!canPersist(id)) return Promise.resolve(true);

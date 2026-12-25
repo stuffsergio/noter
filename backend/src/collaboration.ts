@@ -5,6 +5,14 @@ import { prisma } from "./db.js";
 import { hashToken, SESSION_COOKIE } from "./session.js";
 
 const COLLAB_PORT = Number(process.env.COLLAB_PORT ?? 1234);
+
+let collabServer: Server | null = null;
+
+/** Persiste de inmediato el Yjs en memoria del servidor (exportación y similares). */
+export function flushCollaborationDocument(documentId: string) {
+  if (!collabServer || !UUID.test(documentId)) return;
+  collabServer.hocuspocus.flushPendingStores();
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function readCookie(header: string | null, name: string) {
@@ -102,6 +110,7 @@ export function startCollaboration() {
     },
   });
 
+  collabServer = server;
   void server.listen();
   return server;
 }
