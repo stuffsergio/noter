@@ -34,6 +34,11 @@ export async function exportDocumentMarkdown(documentId, content) {
   return { blob, filename: `${safeStem(access.document.title)}.md` };
 }
 
+export async function flushExportDocument(_documentId) {
+  await delay();
+  return { ok: true };
+}
+
 export async function exportAllMarkdownZip() {
   await delay();
   const db = readDb();

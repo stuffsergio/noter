@@ -112,7 +112,7 @@ describe("tiptap a markdown — casos corregidos", () => {
       type: "paragraph",
       content: [{ type: "text", text: "<b>no html</b>" }],
     });
-    expect(tiptapToMarkdown(boldish)).toBe("\\<b>no html\\</b>\n");
+    expect(tiptapToMarkdown(boldish)).toBe("&lt;b&gt;no html&lt;/b&gt;\n");
   });
 
   it("saca espacios finales fuera de las marcas de énfasis", () => {

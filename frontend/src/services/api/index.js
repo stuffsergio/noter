@@ -19,4 +19,4 @@ export {
   acceptInvite,
 } from "./documents";
 export { searchDocuments } from "./search";
-export { exportDocumentMarkdown, exportAllMarkdownZip } from "./export";
+export { exportDocumentMarkdown, exportAllMarkdownZip, flushExportDocument } from "./export";

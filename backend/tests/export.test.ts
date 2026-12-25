@@ -100,32 +100,50 @@ describe("exportación markdown", () => {
     expect(empty.body.error.message).toBe("No hay notas para exportar.");
   });
 
-  it("POST zip respeta contentByDocumentId para notas abiertas", async () => {
-    const api = await account("override");
-    const created = await api.post("/api/documents").send({ title: "Override" });
-    const id = created.body.document.id as string;
-    const zip = await api
-      .post("/api/export/markdown")
-      .send({
-        contentByDocumentId: {
-          [id]: {
-            type: "doc",
-            content: [
-              {
-                type: "paragraph",
-                content: [{ type: "text", text: "Contenido del editor abierto" }],
-              },
-            ],
-          },
+  it("GET zip acepta notas grandes sin límite de cuerpo de petición", async () => {
+    const api = await account("bigzip");
+    const bodyFor = (size: number) => ({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "xz01ab".repeat(Math.ceil(size / 6)).slice(0, size) }],
         },
-      })
-      .responseType("blob")
-      .buffer(true);
+      ],
+    });
+    const ids: string[] = [];
+    for (let index = 0; index < 4; index += 1) {
+      const created = await api.post("/api/documents").send({ title: `Grande ${index}` });
+      expect(created.status).toBe(201);
+      const id = created.body.document.id as string;
+      ids.push(id);
+      const patched = await api
+        .patch(`/api/documents/${id}`)
+        .send({ content: bodyFor(550_000) });
+      expect(patched.status).toBe(200);
+    }
+    const sample = await api.post(`/api/documents/${ids[0]}/export/markdown`).send({});
+    expect(sample.status).toBe(200);
+    expect(sample.text.length).toBeGreaterThan(500_000);
+    const zip = await api.get("/api/export/markdown").responseType("blob").buffer(true);
     expect(zip.status).toBe(200);
-    const directory = await unzipper.Open.buffer(zip.body as Buffer);
-    const file = directory.files.find((entry: { path: string }) => entry.path === "Override.md");
-    expect(file).toBeTruthy();
-    const text = (await file!.buffer()).toString("utf8");
-    expect(text).toContain("Contenido del editor abierto");
+    const zipBuffer = Buffer.isBuffer(zip.body) ? zip.body : Buffer.from(zip.body as ArrayBuffer);
+    expect(zipBuffer[0]).toBe(0x50);
+    const directory = await unzipper.Open.buffer(zipBuffer);
+    const uncompressed = await Promise.all(
+      directory.files.map(async (file) => (await file.buffer()).length),
+    );
+    expect(uncompressed.reduce((sum, size) => sum + size, 0)).toBeGreaterThan(2_000_000);
+  });
+
+  it("permite flush de exportación al editor, no al lector", async () => {
+    const ana = await account("flushana");
+    const luis = await account("flushluis");
+    const created = await ana.post("/api/documents").send({ title: "Flush" });
+    const id = created.body.document.id as string;
+    await ana.post(`/api/documents/${id}/members`).send({ username: "flushluis_user", role: "viewer" });
+
+    expect((await ana.post(`/api/documents/${id}/export/flush`).send({})).status).toBe(200);
+    expect((await luis.post(`/api/documents/${id}/export/flush`).send({})).status).toBe(403);
   });
 });

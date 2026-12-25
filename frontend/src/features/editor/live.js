@@ -5,6 +5,12 @@ import { useEditorStore } from "./store";
 
 const COLORS = ["#2a438d", "#1e8e3e", "#d93025", "#b06000", "#6b3fa0", "#0f766e", "#9a3412"];
 
+const providersById = new Map();
+
+export function getLiveProvider(id) {
+  return providersById.get(id) ?? null;
+}
+
 export function colorFor(id) {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -30,6 +36,7 @@ export function openCollabSession({ id, user, onPhase, onPeers }) {
   };
   provider.setAwarenessField("user", presence);
   publishPeers();
+  providersById.set(id, provider);
   setLiveDocument(id, true);
   setLiveRetry(id, () => {
     useEditorStore.getState().setSaveStatus(id, "saving");
@@ -116,6 +123,7 @@ export function openCollabSession({ id, user, onPhase, onPeers }) {
       window.clearTimeout(errorTimer);
       window.clearTimeout(saveTimer);
       provider.destroy();
+      providersById.delete(id);
       setLiveDocument(id, false);
       setLiveRetry(id, null);
       useEditorStore.getState().clearPresence(id);

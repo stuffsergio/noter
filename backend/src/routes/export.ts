@@ -14,6 +14,7 @@ import {
 import { resolveTipTapJson } from "../markdown/document-content.js";
 import { zipEntries } from "../markdown/export-zip.js";
 import { tiptapToMarkdown } from "../markdown/tiptap-to-markdown.js";
+import { flushCollaborationDocument } from "../collaboration.js";
 import { parseBody, requireResourceId } from "../schemas.js";
 import { requireUser } from "../session.js";
 
@@ -32,24 +33,6 @@ const exportBodySchema = z
             !Array.isArray(value) &&
             (value as { type?: unknown }).type === "doc"),
         { message: "El contenido no es válido." },
-      )
-      .optional(),
-  })
-  .strict();
-
-const zipExportBodySchema = z
-  .object({
-    contentByDocumentId: z
-      .record(
-        z.string().uuid(),
-        z.custom<Record<string, unknown>>(
-          (value) =>
-            typeof value === "object" &&
-            value !== null &&
-            !Array.isArray(value) &&
-            (value as { type?: unknown }).type === "doc",
-          { message: "El contenido no es válido." },
-        ),
       )
       .optional(),
   })
@@ -116,7 +99,6 @@ function markdownFilename(stem: string) {
 function buildZipEntries(
   documents: ExportDocument[],
   folders: FolderRow[],
-  contentOverrides?: Record<string, Record<string, unknown>>,
 ): Array<{ path: string; content: string }> {
   const owned = documents.filter((document) => document.owned);
   const shared = documents.filter((document) => !document.owned);
@@ -136,7 +118,7 @@ function buildZipEntries(
     const dir = folderId ? (folderPaths.get(folderId) ?? []) : [];
     group.forEach((document, index) => {
       const path = zipEntryPath([...dir, markdownFilename(stems[index]!)]);
-      const json = resolveTipTapJson(document, contentOverrides?.[document.id]);
+      const json = resolveTipTapJson(document, undefined);
       entries.push({ path, content: tiptapToMarkdown(json) });
     });
   }
@@ -145,7 +127,7 @@ function buildZipEntries(
     const stems = disambiguateFileStems(shared.map((document) => document.title));
     shared.forEach((document, index) => {
       const path = zipEntryPath([SHARED_EXPORT_FOLDER, markdownFilename(stems[index]!)]);
-      const json = resolveTipTapJson(document, contentOverrides?.[document.id]);
+      const json = resolveTipTapJson(document, undefined);
       entries.push({ path, content: tiptapToMarkdown(json) });
     });
   }
@@ -173,11 +155,7 @@ export async function exportRoutes(app: FastifyInstance) {
     },
   );
 
-  async function sendMarkdownZip(
-    user: { id: string },
-    reply: FastifyReply,
-    contentOverrides?: Record<string, Record<string, unknown>>,
-  ) {
+  async function sendMarkdownZip(user: { id: string }, reply: FastifyReply) {
     const [folders, owned, memberships] = await Promise.all([
       prisma.folder.findMany({
         where: { userId: user.id },
@@ -222,7 +200,7 @@ export async function exportRoutes(app: FastifyInstance) {
       throw new AppError(404, "NOT_FOUND", nothingToExport);
     }
 
-    const entries = buildZipEntries(documents, folders, contentOverrides);
+    const entries = buildZipEntries(documents, folders);
     const stamp = new Date().toISOString().slice(0, 10);
     reply.header("Content-Type", "application/zip");
     reply.header(
@@ -232,16 +210,22 @@ export async function exportRoutes(app: FastifyInstance) {
     return reply.send(await zipEntries(entries));
   }
 
-  app.get("/export/markdown", async (request, reply) =>
-    sendMarkdownZip(requireUser(request), reply),
+  app.post<{ Params: { id: string } }>(
+    "/documents/:id/export/flush",
+    async (request) => {
+      const user = requireUser(request);
+      const id = requireResourceId(request.params.id, missingDocument);
+      const access = await loadDocumentAccess(id, user.id);
+      if (!access) throw new AppError(404, "NOT_FOUND", missingDocument);
+      if (access.role === "viewer") {
+        throw new AppError(403, "FORBIDDEN", "No puedes editar este documento.");
+      }
+      flushCollaborationDocument(id);
+      return { ok: true };
+    },
   );
 
-  app.post(
-    "/export/markdown",
-    { bodyLimit: ONE_MB },
-    async (request, reply) => {
-      const body = parseBody(zipExportBodySchema, request.body);
-      return sendMarkdownZip(requireUser(request), reply, body.contentByDocumentId);
-    },
+  app.get("/export/markdown", async (request, reply) =>
+    sendMarkdownZip(requireUser(request), reply),
   );
 }

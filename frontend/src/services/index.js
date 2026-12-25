@@ -33,3 +33,4 @@ export const acceptInvite = services.acceptInvite;
 export const searchDocuments = services.searchDocuments;
 export const exportDocumentMarkdown = services.exportDocumentMarkdown;
 export const exportAllMarkdownZip = services.exportAllMarkdownZip;
+export const flushExportDocument = services.flushExportDocument;
