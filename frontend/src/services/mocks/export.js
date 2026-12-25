@@ -34,7 +34,7 @@ export async function exportDocumentMarkdown(documentId, content) {
   return { blob, filename: `${safeStem(access.document.title)}.md` };
 }
 
-export async function flushExportDocument(_documentId) {
+export async function flushExportDocument() {
   await delay();
   return { ok: true };
 }

@@ -47,7 +47,7 @@ export function downloadBlob(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
-async function persistEditableTab(tabId, document) {
+async function persistEditableTab(tabId) {
   if (isLiveDocument(tabId)) {
     const provider = getLiveProvider(tabId);
     provider?.flushPendingUpdates?.();
@@ -75,7 +75,7 @@ async function prepareEditableOpenTabs() {
     if (typeof tabId !== "string" || tabId.startsWith("tmp:")) continue;
     const document = tree.documents.find((item) => item.id === tabId);
     if (!document || document.role === "viewer") continue;
-    if (!(await persistEditableTab(tabId, document))) failures.push(document.title ?? tabId);
+    if (!(await persistEditableTab(tabId))) failures.push(document.title ?? tabId);
   }
 
   if (failures.length) {
@@ -93,7 +93,7 @@ export async function downloadDocumentMarkdown(documentId, title) {
   if (bridge?.editor) {
     const document = useEditorStore.getState().tree.documents.find((item) => item.id === documentId);
     if (document && document.role !== "viewer") {
-      if (!(await persistEditableTab(documentId, document))) {
+      if (!(await persistEditableTab(documentId))) {
         useEditorStore
           .getState()
           .reportError("No se pudo guardar la nota antes de exportar.");
