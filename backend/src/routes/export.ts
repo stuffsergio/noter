@@ -1,25 +1,24 @@
-import { createRequire } from "node:module";
-import { PassThrough } from "node:stream";
-
-const require = createRequire(import.meta.url);
-type ArchiverFactory = (
-  format: string,
-  options?: import("archiver").ArchiverOptions,
-) => import("archiver").Archiver;
-const archiver = require("archiver") as ArchiverFactory;
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { AppError } from "../errors.js";
-import { disambiguateFileStems, sanitizeFileStem, zipEntryPath } from "../markdown/filename.js";
+import { attachmentContentDisposition } from "../markdown/content-disposition.js";
+import {
+  SHARED_EXPORT_FOLDER,
+  disambiguateFileStems,
+  ensureUniqueZipPaths,
+  sanitizeFileStem,
+  zipEntryPath,
+  disambiguateFolderNames,
+} from "../markdown/filename.js";
 import { resolveTipTapJson } from "../markdown/document-content.js";
+import { zipEntries } from "../markdown/export-zip.js";
 import { tiptapToMarkdown } from "../markdown/tiptap-to-markdown.js";
 import { parseBody, requireResourceId } from "../schemas.js";
 import { requireUser } from "../session.js";
 
 const missingDocument = "No se ha encontrado el documento.";
 const nothingToExport = "No hay notas para exportar.";
-const SHARED_ROOT = "Compartidos conmigo";
 const ONE_MB = 1024 * 1024;
 
 const exportBodySchema = z
@@ -70,19 +69,26 @@ async function loadDocumentAccess(documentId: string, userId: string) {
   return { document, role: membership.role === "viewer" ? "viewer" : "editor" };
 }
 
-function folderSegments(folderId: string | null, folders: FolderRow[]) {
-  const byId = new Map(folders.map((folder) => [folder.id, folder]));
-  const segments: string[] = [];
-  let current = folderId;
-  const seen = new Set<string>();
-  while (current && !seen.has(current)) {
-    seen.add(current);
-    const folder = byId.get(current);
-    if (!folder) break;
-    segments.unshift(folder.name);
-    current = folder.parentId;
+function folderPathById(folders: FolderRow[]) {
+  const byParent = new Map<string | null, FolderRow[]>();
+  for (const folder of folders) {
+    const list = byParent.get(folder.parentId) ?? [];
+    list.push(folder);
+    byParent.set(folder.parentId, list);
   }
-  return segments;
+  const paths = new Map<string, string[]>();
+
+  function walk(parentId: string | null, prefix: string[]) {
+    const children = byParent.get(parentId) ?? [];
+    const names = disambiguateFolderNames(children.map((child) => child.name));
+    children.forEach((child, index) => {
+      const next = [...prefix, names[index]!];
+      paths.set(child.id, next);
+      walk(child.id, next);
+    });
+  }
+  walk(null, []);
+  return paths;
 }
 
 function markdownFilename(stem: string) {
@@ -95,21 +101,21 @@ function buildZipEntries(
 ): Array<{ path: string; content: string }> {
   const owned = documents.filter((document) => document.owned);
   const shared = documents.filter((document) => !document.owned);
+  const folderPaths = folderPathById(folders);
 
   const entries: Array<{ path: string; content: string }> = [];
 
   const ownedByFolder = new Map<string | null, ExportDocument[]>();
   for (const document of owned) {
-    const key = document.folderId;
-    const list = ownedByFolder.get(key) ?? [];
+    const list = ownedByFolder.get(document.folderId) ?? [];
     list.push(document);
-    ownedByFolder.set(key, list);
+    ownedByFolder.set(document.folderId, list);
   }
 
   for (const [folderId, group] of ownedByFolder) {
     const stems = disambiguateFileStems(group.map((document) => document.title));
+    const dir = folderId ? (folderPaths.get(folderId) ?? []) : [];
     group.forEach((document, index) => {
-      const dir = folderSegments(folderId, folders);
       const path = zipEntryPath([...dir, markdownFilename(stems[index]!)]);
       const json = resolveTipTapJson(document, undefined);
       entries.push({ path, content: tiptapToMarkdown(json) });
@@ -119,23 +125,13 @@ function buildZipEntries(
   if (shared.length > 0) {
     const stems = disambiguateFileStems(shared.map((document) => document.title));
     shared.forEach((document, index) => {
-      const path = zipEntryPath([SHARED_ROOT, markdownFilename(stems[index]!)]);
+      const path = zipEntryPath([SHARED_EXPORT_FOLDER, markdownFilename(stems[index]!)]);
       const json = resolveTipTapJson(document, undefined);
       entries.push({ path, content: tiptapToMarkdown(json) });
     });
   }
 
-  return entries;
-}
-
-async function zipStream(entries: Array<{ path: string; content: string }>) {
-  const stream = new PassThrough();
-  const archive = archiver("zip", { zlib: { level: 9 } });
-  archive.on("error", (error: Error) => stream.destroy(error));
-  archive.pipe(stream);
-  for (const entry of entries) archive.append(entry.content, { name: entry.path });
-  void archive.finalize();
-  return stream;
+  return ensureUniqueZipPaths(entries);
 }
 
 export async function exportRoutes(app: FastifyInstance) {
@@ -153,7 +149,7 @@ export async function exportRoutes(app: FastifyInstance) {
       const markdown = tiptapToMarkdown(json);
       const filename = markdownFilename(sanitizeFileStem(access.document.title));
       reply.header("Content-Type", "text/markdown; charset=utf-8");
-      reply.header("Content-Disposition", `attachment; filename="${filename}"`);
+      reply.header("Content-Disposition", attachmentContentDisposition(filename));
       return markdown;
     },
   );
@@ -207,7 +203,10 @@ export async function exportRoutes(app: FastifyInstance) {
     const entries = buildZipEntries(documents, folders);
     const stamp = new Date().toISOString().slice(0, 10);
     reply.header("Content-Type", "application/zip");
-    reply.header("Content-Disposition", `attachment; filename="noter-export-${stamp}.zip"`);
-    return reply.send(await zipStream(entries));
+    reply.header(
+      "Content-Disposition",
+      attachmentContentDisposition(`noter-export-${stamp}.zip`),
+    );
+    return reply.send(await zipEntries(entries));
   });
 }

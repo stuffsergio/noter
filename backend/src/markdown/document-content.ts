@@ -13,6 +13,17 @@ function bytesOf(value: Uint8Array | Buffer | null | undefined) {
   return value instanceof Uint8Array ? value : new Uint8Array(value);
 }
 
+function isEffectivelyEmptyDoc(doc: Record<string, unknown>) {
+  const content = (doc as { content?: JsonNode[] }).content;
+  if (!content?.length) return true;
+  if (content.length !== 1) return false;
+  const only = content[0];
+  if (only?.type !== "paragraph") return false;
+  return !only.content?.length;
+}
+
+type JsonNode = { type?: string; content?: JsonNode[] };
+
 export function resolveTipTapJson(
   stored: { content: unknown; yjsState: Uint8Array | Buffer | null },
   override?: unknown,
@@ -24,7 +35,7 @@ export function resolveTipTapJson(
     try {
       applyUpdate(ydoc, state);
       const json = transformer.fromYdoc(ydoc, "default");
-      if (isTipTapDocument(json)) return json;
+      if (isTipTapDocument(json) && !isEffectivelyEmptyDoc(json)) return json;
     } catch {
       // Si el estado Yjs está corrupto, se usa el JSON guardado.
     } finally {

@@ -4,6 +4,14 @@ const baseUrl = import.meta.env.VITE_API_URL || "/api";
 
 function parseFilename(header) {
   if (!header) return null;
+  const encoded = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(header);
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      return encoded[1];
+    }
+  }
   const match = /filename="([^"]+)"/i.exec(header);
   return match?.[1] ?? null;
 }
