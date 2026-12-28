@@ -1,0 +1,19 @@
+[package]
+name = "noter-core"
+version = "0.1.0"
+edition = "2021"
+description = "Lógica compartida de noter para clientes nativos"
+license = "MIT"
+
+[lib]
+name = "noter_core"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

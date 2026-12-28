@@ -1,0 +1,13 @@
+language = "C"
+include_guard = "NOTER_CORE_H"
+autogen_warning = "/* generado por cbindgen; no editar a mano */"
+usize_is_size_t = true
+tab_width = 4
+style = "type"
+
+[export]
+prefix = ""
+include = ["noter_default_document_title", "noter_normalize_document_title", "noter_is_valid_document_title", "noter_count_words", "noter_string_free"]
+
+[parse]
+parse_deps = false

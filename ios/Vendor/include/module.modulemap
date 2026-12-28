@@ -1,0 +1,4 @@
+module CNoterCore {
+    header "noter_core.h"
+    export *
+}
